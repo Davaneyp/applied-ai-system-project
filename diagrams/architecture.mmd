@@ -1,0 +1,40 @@
+%% System architecture for the PawPal applied AI system.
+%% Render with the Mermaid CLI: mmdc -i diagrams/architecture.mmd -o assets/architecture.png
+
+flowchart TD
+    User([Pet owner]) -->|Plain-language request| UI[Streamlit UI<br/>app.py]
+
+    subgraph AI[AI layer]
+        Parser[Request parser<br/>src/ai_parser.py<br/>LLM extracts pets, tasks, constraints]
+        Retriever[Retriever<br/>src/retriever.py<br/>finds relevant care guidance]
+        Explainer[Plan explainer<br/>src/ai_parser.py<br/>LLM writes the reasoning]
+    end
+
+    subgraph Core[Core logic]
+        Models[Owner / Pet / Task<br/>src/pawpal_system.py]
+        Scheduler[Scheduler<br/>priority, time budget,<br/>conflict detection]
+    end
+
+    subgraph Data[Data]
+        KB[(Pet care knowledge base<br/>data/knowledge_base/)]
+    end
+
+    subgraph Checks[Reliability]
+        Guard[Validation and guardrails<br/>src/guardrails.py]
+        Tests[Automated tests<br/>tests/]
+    end
+
+    UI --> Parser
+    Parser --> Guard
+    Guard -->|Valid structured tasks| Models
+    Guard -->|Invalid or unsafe| UI
+    Retriever --> KB
+    Parser --> Retriever
+    Retriever -->|Care guidance| Scheduler
+    Models --> Scheduler
+    Scheduler -->|Daily plan + conflicts| Explainer
+    Explainer --> UI
+    UI -->|Plan, warnings, explanation| User
+    Tests -.->|Checks| Scheduler
+    Tests -.->|Checks| Guard
+    Human([Developer review]) -.->|Reviews outputs| Explainer
