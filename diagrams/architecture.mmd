@@ -1,40 +1,49 @@
-%% System architecture for the PawPal applied AI system.
+%% System architecture for the PawPal AI applied AI system.
 %% Render with the Mermaid CLI: mmdc -i diagrams/architecture.mmd -o assets/architecture.png
+%% Dashed borders mark components that are planned but not built yet.
 
 flowchart TD
-    User([Pet owner]) -->|Plain-language request| UI[Streamlit UI<br/>app.py]
+    User([Pet owner]) -->|Plain-language request| UI[Command line or Streamlit UI<br/>main.py, app.py]
 
-    subgraph AI[AI layer]
-        Parser[Request parser<br/>src/ai_parser.py<br/>LLM extracts pets, tasks, constraints]
-        Retriever[Retriever<br/>src/retriever.py<br/>finds relevant care guidance]
-        Explainer[Plan explainer<br/>src/ai_parser.py<br/>LLM writes the reasoning]
+    subgraph Checks[Reliability layer: src/guardrails.py]
+        Gate{check_request<br/>empty, too long,<br/>or emergency?}
+        Build{build_owner<br/>validate and fix<br/>the AI's output}
+        PlanCheck[check_plan<br/>skipped meds or<br/>high-priority tasks]
     end
 
-    subgraph Core[Core logic]
-        Models[Owner / Pet / Task<br/>src/pawpal_system.py]
+    subgraph AI[AI layer]
+        Parser[Request parser<br/>src/ai_parser.py<br/>Claude + structured outputs]
+        Retriever[Retriever<br/>src/retriever.py<br/>finds care guidance]
+        Explainer[Plan explainer<br/>Claude explains the plan<br/>with sources]
+    end
+
+    subgraph Core[Core logic: src/pawpal_system.py]
+        Models[Owner / Pet / Task]
         Scheduler[Scheduler<br/>priority, time budget,<br/>conflict detection]
     end
 
-    subgraph Data[Data]
-        KB[(Pet care knowledge base<br/>data/knowledge_base/)]
-    end
+    KB[(Pet care knowledge base<br/>data/knowledge_base/)]
+    Vet([Contact your vet message])
+    Clarify([Ask the owner to clarify])
+    Output([Plan, notes, warnings,<br/>and explanation])
 
-    subgraph Checks[Reliability]
-        Guard[Validation and guardrails<br/>src/guardrails.py]
-        Tests[Automated tests<br/>tests/]
-    end
-
-    UI --> Parser
-    Parser --> Guard
-    Guard -->|Valid structured tasks| Models
-    Guard -->|Invalid or unsafe| UI
-    Retriever --> KB
-    Parser --> Retriever
-    Retriever -->|Care guidance| Scheduler
+    UI --> Gate
+    Gate -->|Emergency or invalid| Vet
+    Gate -->|OK| Parser
+    Parser -->|Structured JSON| Build
+    Build -->|Missing or invalid| Clarify
+    Build -->|Valid tasks| Models
     Models --> Scheduler
-    Scheduler -->|Daily plan + conflicts| Explainer
-    Explainer --> UI
-    UI -->|Plan, warnings, explanation| User
-    Tests -.->|Checks| Scheduler
-    Tests -.->|Checks| Guard
-    Human([Developer review]) -.->|Reviews outputs| Explainer
+    Scheduler -->|Plan, skipped, conflicts| PlanCheck
+    PlanCheck --> Explainer
+    KB --> Retriever
+    Retriever -->|Care guidance| Explainer
+    Explainer --> Output
+
+    Tests[[Automated tests<br/>tests/]] -.->|Verify| Scheduler
+    Tests -.->|Verify| Checks
+    Tests -.->|Verify with fake client| Parser
+    Human([Human review]) -.->|Evaluates| Output
+
+    classDef planned stroke-dasharray: 5 5
+    class Retriever,Explainer,KB planned

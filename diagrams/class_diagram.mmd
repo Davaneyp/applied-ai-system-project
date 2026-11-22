@@ -1,0 +1,85 @@
+%% Class diagram for PawPal AI. Names match the code in src/.
+%% Owner, Pet, Task, Scheduler: src/pawpal_system.py (from PawPal+)
+%% ai_parser and guardrails: implemented. Retriever and explainer: planned.
+
+classDiagram
+    direction TB
+
+    class Owner {
+        +str name
+        +int available_minutes
+        +list~Pet~ pets
+        +add_pet(pet)
+        +find_pet(pet_name) Pet
+        +get_all_tasks() list~Task~
+    }
+
+    class Pet {
+        +str name
+        +str species
+        +int age
+        +list~str~ special_needs
+        +list~Task~ tasks
+        +add_task(task)
+        +complete_task(description) Task
+    }
+
+    class Task {
+        +str description
+        +int duration_minutes
+        +str priority
+        +str frequency
+        +str category
+        +str time
+        +bool completed
+        +date due_date
+        +next_occurrence() Task
+        +priority_value() int
+    }
+
+    class Scheduler {
+        +Owner owner
+        +list plan
+        +list~Task~ skipped
+        +list~str~ conflicts
+        +generate_plan() list
+        +fit_to_budget(tasks) list~Task~
+        +detect_conflicts() list~str~
+        +explain_plan() str
+    }
+
+    class ai_parser {
+        <<module>>
+        +MODEL = claude-opus-5-5
+        +parse_request(text, client, use_examples) ParsedRequest
+    }
+
+    class ParsedRequest {
+        <<Pydantic schema>>
+        +bool is_pet_care_request
+        +int available_minutes
+        +list~ParsedPet~ pets
+        +str clarification_question
+    }
+
+    class guardrails {
+        <<module>>
+        +check_request(text) CheckResult
+        +build_owner(parsed) BuildResult
+        +check_plan(scheduler) list~str~
+        +check_explanation(text) CheckResult
+    }
+
+    class retriever {
+        <<planned>>
+        +search(pet, query) list~str~
+    }
+
+    Owner "1" o-- "*" Pet : owns
+    Pet "1" o-- "*" Task : needs
+    Scheduler --> Owner : plans for
+    ai_parser ..> ParsedRequest : returns
+    guardrails ..> ParsedRequest : validates
+    guardrails ..> Owner : builds
+    guardrails ..> Scheduler : checks plan
+    ai_parser ..> retriever : explainer will use

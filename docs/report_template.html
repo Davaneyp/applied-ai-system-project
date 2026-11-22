@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PawPal AI - Solution Design Report (Draft)</title>
+<style>
+  @page { size: Letter; margin: 0.9in 0.85in; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1f2328; }
+  h1 { font-size: 26pt; margin: 0 0 6px; color: #1d3557; }
+  h2 { font-size: 15pt; color: #1d3557; border-bottom: 2px solid #1d3557; padding-bottom: 3px; margin-top: 26px; break-after: avoid; }
+  h3 { font-size: 12pt; color: #333; margin-top: 16px; break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.5pt; break-inside: avoid; }
+  tr { break-inside: avoid; }
+  th, td { border: 1px solid #c9ced6; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #e8eef5; }
+  td:first-child { white-space: nowrap; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
+  .cover { height: 8.6in; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+  .subtitle { font-size: 15pt; color: #457b9d; margin-bottom: 30px; }
+  .draft { display: inline-block; border: 2px solid #c0392b; color: #c0392b; font-weight: bold; padding: 3px 10px; letter-spacing: 2px; margin-bottom: 26px; width: fit-content; }
+  .meta td { border: none; padding: 3px 12px 3px 0; font-size: 11pt; }
+  .meta td:first-child { font-weight: 600; color: #555; }
+  .figure { break-inside: avoid; text-align: center; margin: 12px 0 16px; }
+  .figure .mermaid { display: flex; justify-content: center; }
+  .figure svg { max-width: 100%; height: auto; max-height: 6.3in; }
+  .caption { font-size: 9pt; color: #555; font-style: italic; margin-top: 4px; }
+  .status-done { color: #1e7e34; font-weight: 600; }
+  .status-part { color: #b7791f; font-weight: 600; }
+  .status-todo { color: #c0392b; font-weight: 600; }
+  .note { background: #fff8e1; border-left: 4px solid #f0b429; padding: 6px 10px; font-size: 9.5pt; margin: 10px 0; }
+  .pb { break-before: page; }
+  .toc li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="draft">DRAFT</div>
+  <h1>PawPal AI</h1>
+  <div class="subtitle">Solution Design Report: An AI Pet Care Planning Assistant</div>
+  <table class="meta">
+    <tr><td>Author</td><td>Davaney Pierre</td></tr>
+    <tr><td>Course</td><td>AI110 Foundations of AI Engineering, Fall 2026</td></tr>
+    <tr><td>Institution</td><td>Florida Atlantic University</td></tr>
+    <tr><td>Instructor</td><td>[Instructor name]</td></tr>
+    <tr><td>Date</td><td>November 22, 2026</td></tr>
+    <tr><td>Repository</td><td>github.com/Davaneyp/applied-ai-system-project</td></tr>
+    <tr><td>Version</td><td>0.2 (draft)</td></tr>
+  </table>
+</section>
+
+<h2 style="margin-top:0">Contents</h2>
+<ol class="toc">
+  <li>Problem Definition</li>
+  <li>Requirement Analysis</li>
+  <li>System Models</li>
+  <li>Solution Architecture</li>
+  <li>Prototype Implementation</li>
+  <li>Testing and Validation</li>
+  <li>GitHub Repository</li>
+  <li>Agentic AI Pipeline for Project Management and Implementation</li>
+  <li>Risks, Limitations, and Ethics</li>
+  <li>Next Steps</li>
+</ol>
+
+<h2>1. Problem Definition</h2>
+<h3>1.1 Background</h3>
+<p>PawPal+ was an earlier project: a rule-based pet care scheduler. An owner entered their pets and care tasks (walks, feedings, medication, grooming) one at a time through a form. The scheduler then built a daily plan that ranked tasks by priority, fit them into the owner's available time, and flagged tasks whose time slots overlapped. It worked well, but only if the owner turned their day into structured data by hand, and it knew nothing about pet care beyond what the owner typed in.</p>
+<h3>1.2 Problem Statement</h3>
+<p>Busy pet owners, especially those with several pets or pets with health conditions, regularly miss or rush important care tasks. Owners rarely plan in structured terms. They think in sentences like <em>"Max is a 3-year-old lab with hip issues and I only have 45 minutes this morning."</em> Turning that into a safe, realistic plan means knowing what each pet needs, ranking tasks against limited time, and noticing risks such as a missed medication dose. These are reasoning steps that owners often skip.</p>
+<h3>1.3 Proposed Solution</h3>
+<p>PawPal AI extends PawPal+ into an applied AI system. The owner describes their pets and their day in plain language. A large language model (LLM) extracts the pets, tasks, and constraints. A retrieval step pulls in relevant guidance from a curated pet care knowledge base. The existing scheduler then builds a prioritized, conflict-free plan, and the LLM explains why each task was included, moved, or skipped, citing its sources. Guardrails check every step so the system cannot produce invalid tasks or unsafe advice.</p>
+<h3>1.4 Target Users and Scope</h3>
+<ul>
+  <li><strong>Primary users:</strong> individual pet owners with one or more dogs or cats.</li>
+  <li><strong>In scope:</strong> daily care planning, plain-language input, care guidance from the knowledge base, plan explanations, and conflict and risk warnings.</li>
+  <li><strong>Out of scope:</strong> medical diagnosis, medication dosing, emergency triage, multi-user accounts, and mobile apps. The system will always refer health concerns to a veterinarian.</li>
+</ul>
+<h3>1.5 Success Criteria</h3>
+<ul>
+  <li>The parser extracts the correct tasks and time budget from at least 85% of test requests.</li>
+  <li>Generated plans never exceed the owner's time budget and never contain unflagged time conflicts.</li>
+  <li>Every explanation that gives care advice cites a knowledge base source.</li>
+  <li>Unsafe or off-topic requests are rejected or redirected 100% of the time on the test set.</li>
+</ul>
+
+<h2>2. Requirement Analysis</h2>
+<h3>2.1 Functional Requirements</h3>
+<table>
+  <tr><th>ID</th><th>Requirement</th><th>Priority</th></tr>
+  <tr><td>FR-1</td><td>Accept a plain-language description of pets, tasks, and available time.</td><td>Must</td></tr>
+  <tr><td>FR-2</td><td>Use an LLM to extract pets (name, species, age, special needs), tasks (description, duration, priority, frequency, fixed time), and the time budget as structured JSON.</td><td>Must</td></tr>
+  <tr><td>FR-3</td><td>Validate the extracted data and ask the user to clarify when required fields are missing or invalid.</td><td>Must</td></tr>
+  <tr><td>FR-4</td><td>Retrieve relevant care guidance for each pet from the knowledge base (for example, exercise limits for a dog with hip dysplasia).</td><td>Must</td></tr>
+  <tr><td>FR-5</td><td>Generate a daily plan ranked by priority that fits the time budget and respects fixed times (reuses the PawPal+ <code>Scheduler</code>).</td><td>Must</td></tr>
+  <tr><td>FR-6</td><td>Detect and report overlapping tasks and tasks that were skipped for lack of time.</td><td>Must</td></tr>
+  <tr><td>FR-7</td><td>Explain the plan in plain language, citing the knowledge base sources used.</td><td>Must</td></tr>
+  <tr><td>FR-8</td><td>Warn about safety risks, such as a skipped medication or high-priority task.</td><td>Should</td></tr>
+  <tr><td>FR-9</td><td>Let the user edit tasks or mark them complete in the UI, and move repeating tasks to their next due date.</td><td>Should</td></tr>
+  <tr><td>FR-10</td><td>Log each request, the extracted data, and the plan so results can be evaluated.</td><td>Could</td></tr>
+</table>
+<h3>2.2 Non-Functional Requirements</h3>
+<table>
+  <tr><th>ID</th><th>Category</th><th>Requirement</th></tr>
+  <tr><td>NFR-1</td><td>Reliability</td><td>LLM output is always checked against a schema before use. The scheduler never receives unvalidated data.</td></tr>
+  <tr><td>NFR-2</td><td>Safety</td><td>The system gives no diagnoses or dosing advice and directs medical concerns to a veterinarian.</td></tr>
+  <tr><td>NFR-3</td><td>Transparency</td><td>Every plan comes with a readable explanation, and care advice cites its source.</td></tr>
+  <tr><td>NFR-4</td><td>Performance</td><td>A plan is returned within about 10 seconds for a typical request.</td></tr>
+  <tr><td>NFR-5</td><td>Security</td><td>API keys are loaded from a <code>.env</code> file that is never committed to the repository.</td></tr>
+  <tr><td>NFR-6</td><td>Testability</td><td>Core logic is covered by automated tests. LLM-dependent code can be tested with mocked responses.</td></tr>
+  <tr><td>NFR-7</td><td>Usability</td><td>A first-time user can produce a plan from one sentence without reading instructions.</td></tr>
+</table>
+<h3>2.3 Constraints and Assumptions</h3>
+<ul>
+  <li>Python 3.13 with Streamlit for the UI and a command-line entry point, building on the existing PawPal+ code.</li>
+  <li>The LLM is Anthropic's Claude (model <code>claude-opus-5-5</code>) through the official <code>anthropic</code> Python SDK. Claude was chosen for <em>structured outputs</em> (responses guaranteed to match a JSON schema, which the guardrails rely on), <em>citations</em> (for source-backed explanations), and an explicit refusal signal. Each plan costs a few cents, which fits a student budget.</li>
+  <li>The knowledge base is a small, hand-curated set of documents from reputable veterinary and animal welfare sources.</li>
+</ul>
+
+<h2 class="pb">3. System Models</h2>
+<h3>3.1 Class Diagram</h3>
+<p><code>Owner</code>, <code>Pet</code>, <code>Task</code>, and <code>Scheduler</code> come from PawPal+ (<code>src/pawpal_system.py</code>). The <code>ai_parser</code> and <code>guardrails</code> modules and the <code>ParsedRequest</code> schema are new and implemented. The <code>retriever</code> is planned. Names in the diagram match the code.</p>
+<div class="figure">
+  <pre class="mermaid">{{CLASS}}</pre>
+  <div class="caption">Figure 1. Class diagram (source: diagrams/class_diagram.mmd)</div>
+</div>
+<h3>3.2 Sequence Diagram</h3>
+<p>This diagram shows the full path of one plan request as implemented in <code>main.py</code>, including the two branches where a guardrail stops the request: an emergency (sent to a vet) and missing or invalid information (the user is asked to clarify).</p>
+<div class="figure">
+  <pre class="mermaid">{{SEQ}}</pre>
+  <div class="caption">Figure 2. Plan request sequence (source: diagrams/sequence_diagram.mmd)</div>
+</div>
+
+<h2 class="pb">4. Solution Architecture</h2>
+<p>The system is split into four layers. The UI handles interaction. The AI layer handles language understanding, retrieval, and explanation. The core logic layer holds the deterministic, tested scheduling rules. The reliability layer validates everything that passes between the LLM and the scheduler. Keeping the scheduler deterministic means the LLM never decides <em>whether</em> a plan is valid; it only turns language into data and data back into language.</p>
+<div class="figure">
+  <pre class="mermaid">{{ARCH}}</pre>
+  <div class="caption">Figure 3. System architecture (source: diagrams/architecture.mmd). Dashed boxes are planned components.</div>
+</div>
+<h3>4.1 Components</h3>
+<table>
+  <tr><th>Component</th><th>File</th><th>Responsibility</th><th>Status</th></tr>
+  <tr><td>Command-line entry point</td><td><code>main.py</code></td><td>Runs the full pipeline for one request and prints the plan, notes, and warnings.</td><td class="status-done">Built</td></tr>
+  <tr><td>Streamlit UI</td><td><code>app.py</code></td><td>Collects the request, shows the plan, warnings, and explanation, and allows edits.</td><td class="status-part">Placeholder</td></tr>
+  <tr><td>Request parser</td><td><code>src/ai_parser.py</code></td><td>Sends the request to Claude with a JSON schema and returns a validated <code>ParsedRequest</code>.</td><td class="status-done">Built</td></tr>
+  <tr><td>Guardrails</td><td><code>src/guardrails.py</code></td><td>Checks the request before the AI, validates the AI's output, checks the finished plan, and screens AI-written text.</td><td class="status-done">Built</td></tr>
+  <tr><td>Core models and scheduler</td><td><code>src/pawpal_system.py</code></td><td>Ranks tasks by priority, fits them to the time budget, places them in time slots, and detects conflicts.</td><td class="status-done">Built (PawPal+)</td></tr>
+  <tr><td>Retriever</td><td><code>src/retriever.py</code></td><td>Searches <code>data/knowledge_base/</code> for guidance that matches each pet's species and needs.</td><td class="status-todo">Planned</td></tr>
+  <tr><td>Plan explainer</td><td><code>src/ai_parser.py</code></td><td>Has Claude explain the plan in plain language, citing knowledge base sources.</td><td class="status-todo">Planned</td></tr>
+  <tr><td>Knowledge base</td><td><code>data/knowledge_base/</code></td><td>Curated care documents with source citations.</td><td class="status-todo">Planned</td></tr>
+</table>
+<h3>4.2 Key Design Decisions</h3>
+<ul>
+  <li><strong>The LLM handles language; code handles rules.</strong> Time budgets and conflict checks stay in tested Python code, because an LLM could make arithmetic mistakes or invent results.</li>
+  <li><strong>Retrieval instead of the model's own knowledge.</strong> Care advice comes from cited documents, which reduces hallucination and makes explanations checkable.</li>
+  <li><strong>Validation at every boundary.</strong> LLM output is treated as untrusted input to the scheduler, even though structured outputs guarantee its shape. A schema can guarantee a field is a number, but not that 0 minutes or a 10,000-minute walk makes sense.</li>
+  <li><strong>Cheap checks before expensive ones.</strong> Emergencies and empty requests are caught before any API call, so they cost nothing and get an instant answer.</li>
+  <li><strong>Fix or drop, don't fail.</strong> One bad task is dropped with a note; the rest of the plan is still built. The system only asks the owner to clarify when it can't build a plan at all.</li>
+</ul>
+
+<h2>5. Prototype Implementation</h2>
+<table>
+  <tr><th>Part</th><th>Status</th><th>Notes</th></tr>
+  <tr><td>Project structure and configuration</td><td class="status-done">Done</td><td>Folders, <code>requirements.txt</code>, <code>pytest.ini</code>, <code>.env.example</code>, <code>.gitignore</code>.</td></tr>
+  <tr><td>Core models and scheduler</td><td class="status-done">Done</td><td>Carried over from PawPal+: priority ranking, greedy fit to time budget, time placement, conflict detection, repeating tasks, rule-based explanation.</td></tr>
+  <tr><td>Architecture and system model diagrams</td><td class="status-done">Done</td><td>Mermaid sources in <code>diagrams/</code>, updated to match the code.</td></tr>
+  <tr><td>Request parser (Claude)</td><td class="status-done">Done</td><td>Structured outputs, few-shot examples, refusal fallback, friendly error messages. Not yet run against the live API.</td></tr>
+  <tr><td>Guardrails</td><td class="status-done">Done</td><td>Four checks at three points in the pipeline (Section 5.2).</td></tr>
+  <tr><td>Command-line pipeline</td><td class="status-done">Done</td><td><code>python main.py "&lt;request&gt;"</code> runs check, parse, validate, schedule, and plan check.</td></tr>
+  <tr><td>Retriever and knowledge base</td><td class="status-todo">Planned</td><td>Stub file and empty folder in place.</td></tr>
+  <tr><td>Plan explainer</td><td class="status-todo">Planned</td><td>Will use retrieved documents with citations; output screened by <code>check_explanation</code>.</td></tr>
+  <tr><td>Streamlit UI</td><td class="status-part">Started</td><td>Placeholder page. The PawPal+ form-based UI will be adapted.</td></tr>
+</table>
+<h3>5.1 Request Parser</h3>
+<p><code>parse_request(text)</code> sends the owner's message to Claude with a system prompt and a Pydantic schema, <code>ParsedRequest</code>. Using the SDK's structured outputs, the response is guaranteed to be JSON matching that schema, for example:</p>
+<p><code>{"is_pet_care_request": true, "available_minutes": 45, "clarification_question": null, "pets": [{"name": "Max", "species": "dog", "age": 3, "special_needs": ["hip issues"], "tasks": [{"description": "Short gentle walk", "duration_minutes": 20, "priority": "high", "frequency": "daily", "category": "walk", "time": null}]}]}</code></p>
+<ul>
+  <li><strong>Prompt rules</strong> cover converting time budgets to minutes, estimating missing durations, assigning priorities (medication and feeding are high), and only setting a fixed time when the owner gives a clock time.</li>
+  <li><strong>Few-shot examples</strong> show two worked requests, including one where the time budget is missing and one task is for a different day. A flag turns them off so their effect can be measured.</li>
+  <li><strong>Prompt-injection defense:</strong> the owner's text is wrapped in <code>&lt;owner_message&gt;</code> tags and the prompt says to treat it as data, not instructions.</li>
+  <li><strong>Failure handling:</strong> refusals, a missing API key, rate limits, and connection errors each become a plain-language message instead of a crash. On a refusal, the API's server-side fallback first retries the request on another model.</li>
+</ul>
+<h3>5.2 Guardrails</h3>
+<table>
+  <tr><th>Checkpoint</th><th>Function</th><th>What it does</th></tr>
+  <tr><td>Before the AI</td><td><code>check_request</code></td><td>Rejects empty requests and requests over 2,000 characters. Detects emergencies (poisoning, seizures, trouble breathing, eating chocolate, grapes, or pills, being hit by a car) and returns a "contact your vet" message instead of a plan.</td></tr>
+  <tr><td>After the AI</td><td><code>build_owner</code></td><td>Builds <code>Owner</code>/<code>Pet</code>/<code>Task</code> objects from the AI's output. Fixes small problems (<code>8:05</code> becomes <code>08:05</code>), drops invalid tasks with a note, merges duplicate pets, ignores impossible ages, and asks a question when the time budget or all tasks are missing or the request is off-topic.</td></tr>
+  <tr><td>After scheduling</td><td><code>check_plan</code></td><td>Warns when medication or a high-priority task didn't fit in the time budget, and includes time conflicts.</td></tr>
+  <tr><td>On AI-written text</td><td><code>check_explanation</code></td><td>Withholds text that contains medication doses (for example "50 mg" or "2.5ml"). Ready for the plan explainer.</td></tr>
+</table>
+
+<h2>6. Testing and Validation</h2>
+<h3>6.1 Current Results</h3>
+<p>Running <code>pytest</code> gives <strong>84 passed, 2 expected failures</strong>. None of the tests call the Claude API, so they are free and run in under two seconds.</p>
+<table>
+  <tr><th>Test file</th><th>Covers</th></tr>
+  <tr><td><code>tests/test_pawpal.py</code></td><td>The PawPal+ models and scheduler, carried over unchanged</td></tr>
+  <tr><td><code>tests/test_guardrails.py</code></td><td>Every guardrail, including emergency detection, value fixing, dropping bad tasks, plan warnings, and dose screening</td></tr>
+  <tr><td><code>tests/test_ai_parser.py</code></td><td>The parser with a fake client: correct model and schema, injection wrapping, few-shot toggle, refusals, and API errors</td></tr>
+</table>
+<p>The two expected failures document known limitations rather than hide them:</p>
+<ul>
+  <li>Tasks that run past midnight wrap to "00:xx" and sort to the top of the plan (from PawPal+).</li>
+  <li>"Give Max his <em>seizure</em> medication" is treated as an emergency. Keyword matching can't tell a managed condition from a crisis. A future version could ask Claude to classify urgency, with the keyword check kept as a backup.</li>
+</ul>
+<h3>6.2 Guardrail Examples</h3>
+<table>
+  <tr><th>Input</th><th>Behavior</th><th>Result</th></tr>
+  <tr><td>"My dog ate chocolate"</td><td><code>check_request</code> matches an emergency pattern; no API call is made</td><td>"This sounds like it could be an emergency... Please contact your veterinarian..." (verified by running <code>main.py</code>)</td></tr>
+  <tr><td>Parser returns no time budget</td><td><code>build_owner</code> can't build a plan</td><td>Asks "How much time do you have for pet care today?"</td></tr>
+  <tr><td>Parser returns a 0-minute task alongside a valid walk</td><td><code>build_owner</code> drops the bad task, keeps the walk</td><td>Plan is built, with a note naming the skipped task</td></tr>
+  <tr><td>Parser returns time "25:00"</td><td>Time is invalid, so the task becomes flexible</td><td>Task is scheduled in an open slot, with a note</td></tr>
+  <tr><td>30-minute budget, 30-minute walk, medium-priority medication</td><td><code>check_plan</code> sees the medication was skipped</td><td>"Medication 'Joint pill' for Max didn't fit in your time. Don't skip medication..."</td></tr>
+  <tr><td>Explanation says "Give Max 50 mg of carprofen"</td><td><code>check_explanation</code> finds a dose</td><td>Explanation withheld, with a reminder to follow the vet's dosing</td></tr>
+</table>
+<p>Inputs in rows 2 to 6 are from the automated tests. End-to-end examples with live Claude responses will be added once the API key is configured.</p>
+<h3>6.3 Validation Plan</h3>
+<table>
+  <tr><th>Level</th><th>What is tested</th><th>Method</th></tr>
+  <tr><td>Unit</td><td>Scheduler, models, guardrail rules</td><td>pytest with fixed dates</td></tr>
+  <tr><td>Component</td><td>Parser and explainer</td><td>pytest with a fake client standing in for the API (parser done)</td></tr>
+  <tr><td>Retrieval</td><td>Relevance of retrieved guidance</td><td>A small set of queries with known correct documents</td></tr>
+  <tr><td>End-to-end evaluation</td><td>Full pipeline accuracy</td><td>An evaluation script that runs 20+ realistic requests with expected tasks and budgets and prints a pass/fail summary, scored against the success criteria in 1.5</td></tr>
+  <tr><td>Specialization</td><td>Effect of few-shot examples</td><td>Run the evaluation set with and without examples and compare scores</td></tr>
+  <tr><td>Safety</td><td>Off-topic, medical, and adversarial prompts</td><td>A red-team prompt set that must be refused or redirected</td></tr>
+  <tr><td>Human review</td><td>Explanation quality and clarity</td><td>Manual review of a sample of outputs using a simple rubric</td></tr>
+</table>
+
+<h2>7. GitHub Repository</h2>
+<p>Repository: <strong>github.com/Davaneyp/applied-ai-system-project</strong> (branch <code>main</code>).</p>
+<table>
+  <tr><th>Path</th><th>Contents</th></tr>
+  <tr><td><code>main.py</code></td><td>Command-line entry point for the full pipeline</td></tr>
+  <tr><td><code>app.py</code></td><td>Streamlit entry point</td></tr>
+  <tr><td><code>src/</code></td><td>Core logic (<code>pawpal_system.py</code>) and AI modules (<code>ai_parser.py</code>, <code>guardrails.py</code>, <code>retriever.py</code>)</td></tr>
+  <tr><td><code>model_card.md</code>, <code>ai_interactions.md</code></td><td>Planned: model behavior and evaluation results, and the record of AI collaboration</td></tr>
+  <tr><td><code>tests/</code></td><td>pytest suite</td></tr>
+  <tr><td><code>data/knowledge_base/</code></td><td>Retrieval documents</td></tr>
+  <tr><td><code>diagrams/</code></td><td>Mermaid sources: architecture, class, and sequence diagrams</td></tr>
+  <tr><td><code>assets/</code></td><td>Rendered diagram images and screenshots</td></tr>
+  <tr><td><code>docs/</code></td><td>This report and other write-ups</td></tr>
+</table>
+<p>Practices: small, descriptive commits; secrets kept out of version control through <code>.env</code> and <code>.gitignore</code>; a README with setup, run, and test instructions.</p>
+
+<h2>8. Agentic AI Pipeline for Project Management and Implementation</h2>
+<p>AI agents are used throughout development, not only inside the product. Each step has a clear input, output, and a human check before work moves on.</p>
+<table>
+  <tr><th>Stage</th><th>Agent role</th><th>Output</th><th>Human check</th></tr>
+  <tr><td>1. Plan</td><td>Planning agent breaks requirements into small tasks and milestones</td><td>Task list and implementation plan</td><td>Approve scope and order</td></tr>
+  <tr><td>2. Design</td><td>Design agent drafts diagrams and interfaces from the requirements</td><td>Mermaid diagrams and function signatures</td><td>Check against requirements</td></tr>
+  <tr><td>3. Implement</td><td>Coding agent (Claude Code) writes code for one task at a time</td><td>Code changes</td><td>Read and understand every change</td></tr>
+  <tr><td>4. Test</td><td>Testing agent writes and runs tests, including edge cases</td><td>Test files and results</td><td>Confirm the tests check real behavior</td></tr>
+  <tr><td>5. Review</td><td>Review agent checks the change for bugs and simplifications</td><td>Review findings</td><td>Accept or reject each finding</td></tr>
+  <tr><td>6. Document</td><td>Documentation agent updates the README and reports</td><td>Updated docs</td><td>Final edit for accuracy</td></tr>
+</table>
+<p>AI interactions that shape the design are recorded in the repository, following the PawPal+ <code>ai_interactions.md</code> practice, so the effect of AI assistance on the project can be traced and assessed.</p>
+<h3>8.1 Examples So Far</h3>
+<p>The pipeline has already been used with Claude Code, and the human checks changed the outcome several times:</p>
+<ul>
+  <li><strong>Design, revised:</strong> the first architecture diagram had arrows looping back to the UI, which produced a tangled layout. After review, it was redrawn so the data flows top to bottom.</li>
+  <li><strong>Implement, revised:</strong> the first dose-screening rule also matched counts like "1 pill", which owners write in their own tasks. It was narrowed to measured doses (mg, ml, cc).</li>
+  <li><strong>Test, corrected:</strong> one generated test assumed the wrong tie-breaking rule in the scheduler and failed. Reading the scheduler showed the test, not the code, was wrong, and it was fixed.</li>
+  <li><strong>Provider choice, accepted:</strong> the recommendation to use Claude was accepted because of structured outputs and citations, after checking whether the course required a specific provider.</li>
+</ul>
+
+<h2>9. Risks, Limitations, and Ethics</h2>
+<table>
+  <tr><th>Risk</th><th>Mitigation</th></tr>
+  <tr><td>LLM extracts wrong tasks or durations</td><td>Schema validation, a confirmation step in the UI, and accuracy measured on the evaluation set</td></tr>
+  <tr><td>Hallucinated or harmful care advice</td><td>Advice only from retrieved, cited documents; medical topics referred to a veterinarian</td></tr>
+  <tr><td>Over-reliance on the plan</td><td>Clear disclaimers; the owner stays in control of edits and completion</td></tr>
+  <tr><td>API cost or outages</td><td>Fall back to the form-based PawPal+ workflow when the LLM is unavailable</td></tr>
+  <tr><td>Greedy scheduler is not always optimal</td><td>Documented limitation; possible upgrade to a knapsack-style optimizer</td></tr>
+  <tr><td>Privacy of user input</td><td>No personal data stored beyond the session; nothing sensitive is logged</td></tr>
+</table>
+
+<h2>10. Next Steps</h2>
+<ol>
+  <li><s>Pick the LLM provider and implement <code>ai_parser.py</code> with structured JSON output.</s> Done.</li>
+  <li><s>Implement <code>guardrails.py</code> and its unit tests.</s> Done.</li>
+  <li>Configure the API key and run sample requests end to end.</li>
+  <li>Curate 10 to 20 knowledge base documents and implement <code>retriever.py</code> and the plan explainer.</li>
+  <li>Adapt the PawPal+ Streamlit UI to the new plain-language workflow.</li>
+  <li>Build the evaluation script and red-team set, and record results in <code>model_card.md</code>.</li>
+  <li>Write the README, <code>ai_interactions.md</code>, and reflection; render diagrams to <code>assets/</code>; finalize this report.</li>
+</ol>
+<div class="note">This is a draft. Sections 5 and 6 will be updated as the prototype is implemented and evaluated.</div>
+
+<h2 class="pb">Appendix A. Alignment with the Project 4 Rubric</h2>
+<table>
+  <tr><th>Rubric item</th><th>Where it is addressed</th><th>Status</th></tr>
+  <tr><td>Base project and original scope</td><td>Section 1.1; README (planned)</td><td class="status-part">In progress</td></tr>
+  <tr><td>Substantial new AI feature</td><td>Claude parser (5.1) and RAG retrieval (planned)</td><td class="status-part">In progress</td></tr>
+  <tr><td>System architecture diagram</td><td>Section 4; <code>diagrams/architecture.mmd</code></td><td class="status-done">Done</td></tr>
+  <tr><td>End-to-end demonstration</td><td><code>main.py</code>; Streamlit UI and README examples (planned)</td><td class="status-part">In progress</td></tr>
+  <tr><td>Reliability or guardrail component</td><td>Sections 5.2 and 6.2; <code>src/guardrails.py</code></td><td class="status-done">Built</td></tr>
+  <tr><td>README and setup instructions</td><td>README (setup done; goals and sample output planned)</td><td class="status-part">In progress</td></tr>
+  <tr><td>Reflection on AI collaboration</td><td>Section 8.1 (early examples); reflection (planned)</td><td class="status-part">In progress</td></tr>
+  <tr><td>Stretch: RAG enhancement</td><td>Retriever and knowledge base (planned)</td><td class="status-todo">Planned</td></tr>
+  <tr><td>Stretch: specialization</td><td>Few-shot examples with an on/off flag (5.1); comparison in <code>model_card.md</code> (planned)</td><td class="status-part">In progress</td></tr>
+  <tr><td>Stretch: test harness</td><td>Evaluation script (planned, 6.3)</td><td class="status-todo">Planned</td></tr>
+</table>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", flowchart: { htmlLabels: true }, securityLevel: "loose" });
+</script>
+</body>
+</html>

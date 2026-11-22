@@ -1,0 +1,34 @@
+%% Sequence diagram: one plan request from start to finish.
+%% Steps marked (planned) are not built yet; the rest match main.py.
+
+sequenceDiagram
+    actor User as Pet owner
+    participant App as main.py / Streamlit UI
+    participant G as guardrails
+    participant P as ai_parser (Claude)
+    participant S as Scheduler
+    participant R as retriever (planned)
+
+    User->>App: "Max has hip issues, I have 45 min this morning"
+    App->>G: check_request(text)
+    alt empty, too long, or emergency
+        G-->>App: not ok + message (e.g. contact your vet)
+        App-->>User: message, no plan
+    else ok
+        App->>P: parse_request(text)
+        P-->>App: ParsedRequest (structured JSON)
+        App->>G: build_owner(parsed)
+        alt missing time budget, no valid tasks, or off-topic
+            G-->>App: needs_clarification + questions
+            App-->>User: ask for clarification
+        else valid
+            G-->>App: Owner with Pets and Tasks (+ notes)
+            App->>S: generate_plan()
+            S-->>App: plan, skipped tasks, conflicts
+            App->>G: check_plan(scheduler)
+            G-->>App: warnings (e.g. skipped medication)
+            App->>R: search(pet, needs) (planned)
+            R-->>App: care guidance (planned)
+            App-->>User: plan + notes + warnings
+        end
+    end
