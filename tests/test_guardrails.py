@@ -114,6 +114,12 @@ def test_missing_time_budget_asks_for_it():
     assert any("How much time" in issue for issue in built.issues)
 
 
+def test_time_question_is_not_asked_twice():
+    # Found in a live run: Claude asked for the time budget and so did build_owner.
+    built = build_owner(request(minutes=None, question="How much time do you have for pet care today?"))
+    assert built.issues == ["How much time do you have for pet care today?"]
+
+
 @pytest.mark.parametrize("minutes", [0, -10, 24 * 60 + 1])
 def test_out_of_range_time_budget_is_rejected(minutes):
     built = build_owner(request(minutes=minutes))

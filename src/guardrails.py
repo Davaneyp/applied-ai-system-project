@@ -87,7 +87,7 @@ def check_request(text: str) -> CheckResult:
 # 2. After the LLM ----------------------------------------------------------------
 
 
-def build_owner(parsed, owner_name: str = "Owner") -> BuildResult:
+def build_owner(parsed, owner_name: str = "you") -> BuildResult:
     """Turn the parser's output into a valid Owner, or explain why it can't.
 
     `parsed` is an ai_parser.ParsedRequest (duck-typed so this module never imports
@@ -107,11 +107,10 @@ def build_owner(parsed, owner_name: str = "Owner") -> BuildResult:
 
     minutes = parsed.available_minutes
     if minutes is None:
-        return BuildResult(
-            None,
-            issues + ["How much time do you have for pet care today?"],
-            needs_clarification=True,
-        )
+        # Claude usually asks for the time budget itself; only add our question if it didn't.
+        if not any("time" in issue.lower() for issue in issues):
+            issues.append("How much time do you have for pet care today?")
+        return BuildResult(None, issues, needs_clarification=True)
     if not 1 <= minutes <= MAX_DAY_MINUTES:
         return BuildResult(
             None,
