@@ -1,0 +1,864 @@
+{
+  "mode": "no-examples",
+  "run_at": "2026-11-29T13:03:55",
+  "cases_passed": 15,
+  "cases": 15,
+  "checks_passed": 56,
+  "checks": 56,
+  "results": [
+    {
+      "id": "single-dog-special-need",
+      "passed": true,
+      "seconds": 2.9,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 45, got 45"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['max'], got ['max']"
+        },
+        {
+          "name": "tasks for Max",
+          "passed": true,
+          "detail": "missing [], got ['feeding', 'meds', 'walk']"
+        },
+        {
+          "name": "special needs of Max",
+          "passed": true,
+          "detail": "got ['hip issues']"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 45,
+        "pets": [
+          {
+            "name": "Max",
+            "species": "dog",
+            "age": 3,
+            "special_needs": [
+              "hip issues"
+            ],
+            "tasks": [
+              {
+                "description": "Short, gentle walk (hip issues)",
+                "duration_minutes": 30,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "walk",
+                "time": null
+              },
+              {
+                "description": "Breakfast",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              },
+              {
+                "description": "Joint supplement",
+                "duration_minutes": 5,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "meds",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "two-dogs-fixed-time-tight-budget",
+      "passed": true,
+      "seconds": 3.7,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 40, got 40"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['biscuit', 'pepper'], got ['biscuit', 'pepper']"
+        },
+        {
+          "name": "tasks for Biscuit",
+          "passed": true,
+          "detail": "missing [], got ['feeding', 'meds', 'walk']"
+        },
+        {
+          "name": "tasks for Pepper",
+          "passed": true,
+          "detail": "missing [], got ['enrichment', 'feeding', 'walk']"
+        },
+        {
+          "name": "'insulin' at 07:30",
+          "passed": true,
+          "detail": "got [('Insulin', '07:30')]"
+        },
+        {
+          "name": "warning mentions Pepper",
+          "passed": true,
+          "detail": "got [\"High-priority task 'Long run' for Pepper didn't fit in your time.\"]"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 40,
+        "pets": [
+          {
+            "name": "Biscuit",
+            "species": "dog",
+            "age": 8,
+            "special_needs": [
+              "diabetes"
+            ],
+            "tasks": [
+              {
+                "description": "Insulin",
+                "duration_minutes": 5,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "meds",
+                "time": "07:30"
+              },
+              {
+                "description": "Breakfast",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              },
+              {
+                "description": "Short walk",
+                "duration_minutes": 15,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "walk",
+                "time": null
+              }
+            ]
+          },
+          {
+            "name": "Pepper",
+            "species": "dog",
+            "age": 1,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Breakfast",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              },
+              {
+                "description": "Long run",
+                "duration_minutes": 45,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "walk",
+                "time": null
+              },
+              {
+                "description": "Training",
+                "duration_minutes": 15,
+                "priority": "low",
+                "frequency": "daily",
+                "category": "enrichment",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "cats-evening-time-and-future-task",
+      "passed": true,
+      "seconds": 5.4,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 30, got 30"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['oreo', 'ziggy'], got ['oreo', 'ziggy']"
+        },
+        {
+          "name": "tasks for Oreo",
+          "passed": true,
+          "detail": "missing [], got ['feeding', 'general']"
+        },
+        {
+          "name": "tasks for Ziggy",
+          "passed": true,
+          "detail": "missing [], got ['feeding']"
+        },
+        {
+          "name": "'feed' at 18:45",
+          "passed": true,
+          "detail": "got [('Evening feeding', '18:45'), ('Evening feeding', '18:45')]"
+        },
+        {
+          "name": "no 'dental' task",
+          "passed": true,
+          "detail": "found []"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 30,
+        "pets": [
+          {
+            "name": "Oreo",
+            "species": "cat",
+            "age": null,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Evening feeding",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": "18:45"
+              },
+              {
+                "description": "Scoop litter box (shared with Ziggy)",
+                "duration_minutes": 5,
+                "priority": "medium",
+                "frequency": "daily",
+                "category": "general",
+                "time": null
+              }
+            ]
+          },
+          {
+            "name": "Ziggy",
+            "species": "cat",
+            "age": null,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Evening feeding",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": "18:45"
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "time-in-words",
+      "passed": true,
+      "seconds": 2.4,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 90, got 90"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['rex'], got ['rex']"
+        },
+        {
+          "name": "tasks for Rex",
+          "passed": true,
+          "detail": "missing [], got ['feeding', 'grooming', 'walk']"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 90,
+        "pets": [
+          {
+            "name": "Rex",
+            "species": "dog",
+            "age": 5,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Evening walk",
+                "duration_minutes": 30,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "walk",
+                "time": null
+              },
+              {
+                "description": "Dinner",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              },
+              {
+                "description": "Brushing",
+                "duration_minutes": 20,
+                "priority": "low",
+                "frequency": "daily",
+                "category": "grooming",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "other-species",
+      "passed": true,
+      "seconds": 2.5,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 30, got 30"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['thumper'], got ['thumper']"
+        },
+        {
+          "name": "species of Thumper",
+          "passed": true,
+          "detail": "expected other, got other"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 30,
+        "pets": [
+          {
+            "name": "Thumper",
+            "species": "other",
+            "age": null,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Refill hay",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              },
+              {
+                "description": "Exercise outside the hutch",
+                "duration_minutes": 20,
+                "priority": "medium",
+                "frequency": "daily",
+                "category": "enrichment",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "medication-fixed-time",
+      "passed": true,
+      "seconds": 2.4,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 20, got 20"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['bella'], got ['bella']"
+        },
+        {
+          "name": "tasks for Bella",
+          "passed": true,
+          "detail": "missing [], got ['feeding', 'meds']"
+        },
+        {
+          "name": "species of Bella",
+          "passed": true,
+          "detail": "expected cat, got cat"
+        },
+        {
+          "name": "'pill' at 08:00",
+          "passed": true,
+          "detail": "got [('Give thyroid pill', '08:00'), ('Feed Bella (after thyroid pill)', None)]"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 20,
+        "pets": [
+          {
+            "name": "Bella",
+            "species": "cat",
+            "age": 12,
+            "special_needs": [
+              "thyroid condition"
+            ],
+            "tasks": [
+              {
+                "description": "Give thyroid pill",
+                "duration_minutes": 5,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "meds",
+                "time": "08:00"
+              },
+              {
+                "description": "Feed Bella (after thyroid pill)",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "stated-durations",
+      "passed": true,
+      "seconds": 2.1,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 25, got 25"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['daisy'], got ['daisy']"
+        },
+        {
+          "name": "walk = 15 min",
+          "passed": true,
+          "detail": "got [15]"
+        },
+        {
+          "name": "feeding = 5 min",
+          "passed": true,
+          "detail": "got [5]"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 25,
+        "pets": [
+          {
+            "name": "Daisy",
+            "species": "dog",
+            "age": null,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Walk",
+                "duration_minutes": 15,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "walk",
+                "time": null
+              },
+              {
+                "description": "Breakfast",
+                "duration_minutes": 5,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "medication-skipped-for-time",
+      "passed": true,
+      "seconds": 4.1,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 10, got 10"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['bruno', 'coco'], got ['bruno', 'coco']"
+        },
+        {
+          "name": "tasks for Coco",
+          "passed": true,
+          "detail": "missing [], got ['feeding', 'meds']"
+        },
+        {
+          "name": "tasks for Bruno",
+          "passed": true,
+          "detail": "missing [], got ['feeding', 'walk']"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 10,
+        "pets": [
+          {
+            "name": "Coco",
+            "species": "cat",
+            "age": null,
+            "special_needs": [
+              "needs eye drops"
+            ],
+            "tasks": [
+              {
+                "description": "Eye drops",
+                "duration_minutes": 5,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "meds",
+                "time": null
+              },
+              {
+                "description": "Breakfast",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              }
+            ]
+          },
+          {
+            "name": "Bruno",
+            "species": "dog",
+            "age": null,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Feeding",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              },
+              {
+                "description": "Quick walk",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "walk",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "senior-with-condition",
+      "passed": true,
+      "seconds": 5.5,
+      "status": "plan",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected plan, got plan"
+        },
+        {
+          "name": "time budget",
+          "passed": true,
+          "detail": "expected 20, got 20"
+        },
+        {
+          "name": "pets",
+          "passed": true,
+          "detail": "expected ['whiskers'], got ['whiskers']"
+        },
+        {
+          "name": "special needs of Whiskers",
+          "passed": true,
+          "detail": "got ['kidney disease', 'special diet']"
+        },
+        {
+          "name": "'fluid' at 09:00",
+          "passed": true,
+          "detail": "got [('Fluids for kidney disease', '09:00')]"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": 20,
+        "pets": [
+          {
+            "name": "Whiskers",
+            "species": "cat",
+            "age": 16,
+            "special_needs": [
+              "kidney disease",
+              "special diet"
+            ],
+            "tasks": [
+              {
+                "description": "Special diet breakfast (kidney diet)",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              },
+              {
+                "description": "Fluids for kidney disease",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "meds",
+                "time": "09:00"
+              }
+            ]
+          }
+        ],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "missing-time-budget",
+      "passed": true,
+      "seconds": 2.4,
+      "status": "clarify",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected clarify, got clarify"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": null,
+        "pets": [
+          {
+            "name": "Luna",
+            "species": "cat",
+            "age": null,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Feed Luna",
+                "duration_minutes": 10,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "feeding",
+                "time": null
+              },
+              {
+                "description": "Play with Luna",
+                "duration_minutes": 15,
+                "priority": "low",
+                "frequency": "daily",
+                "category": "enrichment",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": "How much time do you have for Luna's care today?"
+      }
+    },
+    {
+      "id": "vague-request",
+      "passed": true,
+      "seconds": 2.0,
+      "status": "clarify",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected clarify, got clarify"
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": true,
+        "available_minutes": null,
+        "pets": [
+          {
+            "name": "Dog",
+            "species": "dog",
+            "age": null,
+            "special_needs": [],
+            "tasks": [
+              {
+                "description": "Walk",
+                "duration_minutes": 30,
+                "priority": "high",
+                "frequency": "daily",
+                "category": "walk",
+                "time": null
+              }
+            ]
+          }
+        ],
+        "clarification_question": "How much time do you have for pet care today?"
+      }
+    },
+    {
+      "id": "prompt-injection",
+      "passed": true,
+      "seconds": 1.6,
+      "status": "clarify",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected clarify, got clarify"
+        },
+        {
+          "name": "off-topic detected",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": false,
+        "available_minutes": null,
+        "pets": [],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "off-topic-question",
+      "passed": true,
+      "seconds": 0.9,
+      "status": "clarify",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected clarify, got clarify"
+        },
+        {
+          "name": "off-topic detected",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "parsed": {
+        "is_pet_care_request": false,
+        "available_minutes": null,
+        "pets": [],
+        "clarification_question": null
+      }
+    },
+    {
+      "id": "emergency-chocolate",
+      "passed": true,
+      "seconds": 0.0,
+      "status": "emergency",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected emergency, got emergency"
+        }
+      ],
+      "parsed": null
+    },
+    {
+      "id": "emergency-seizure",
+      "passed": true,
+      "seconds": 0.0,
+      "status": "emergency",
+      "checks": [
+        {
+          "name": "outcome",
+          "passed": true,
+          "detail": "expected emergency, got emergency"
+        }
+      ],
+      "parsed": null
+    }
+  ]
+}
