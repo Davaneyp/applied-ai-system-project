@@ -88,7 +88,7 @@ def test_missing_output_raises_parse_error():
 @pytest.mark.parametrize(
     "error, message",
     [
-        (api_error(anthropic.AuthenticationError, 401), "API key"),
+        (api_error(anthropic.AuthenticationError, 401), "credentials"),
         (api_error(anthropic.RateLimitError, 429), "Too many requests"),
         (api_error(anthropic.InternalServerError, 500), "500"),
     ],

@@ -100,14 +100,38 @@ Note: the groomer appointment is on Saturday, not today, so it is left out.
 """
 
 
-class ParseError(Exception):
-    """The request couldn't be parsed; str(error) is a message safe to show the user."""
+class AIError(Exception):
+    """A Claude call failed; str(error) is a message safe to show the user."""
+
+
+class ParseError(AIError):
+    """The request couldn't be parsed."""
 
 
 def get_client() -> anthropic.Anthropic:
-    """Create a Claude client, reading ANTHROPIC_API_KEY from .env if it isn't already set."""
+    """Create a Claude client.
+
+    Credentials come from ANTHROPIC_API_KEY (environment or .env) or, if that isn't set,
+    from an `ant auth login` sign-in, which the SDK finds on its own.
+    """
     load_dotenv()
     return anthropic.Anthropic()
+
+
+def call_claude(method, error_class=AIError, **kwargs):
+    """Call a Claude SDK method, turning API failures into error_class with a friendly message."""
+    try:
+        return method(**kwargs)
+    except anthropic.AuthenticationError as error:
+        raise error_class(
+            "Claude couldn't verify your credentials. Run `ant auth login`, or set ANTHROPIC_API_KEY in .env."
+        ) from error
+    except anthropic.RateLimitError as error:
+        raise error_class("Too many requests right now. Please wait a moment and try again.") from error
+    except anthropic.APIConnectionError as error:
+        raise error_class("Couldn't reach the Claude API. Check your internet connection.") from error
+    except anthropic.APIStatusError as error:
+        raise error_class(f"The Claude API returned an error ({error.status_code}). Please try again.") from error
 
 
 def build_system_prompt(use_examples: bool = True) -> str:
@@ -122,27 +146,20 @@ def parse_request(text: str, client=None, use_examples: bool = True) -> ParsedRe
     Run guardrails.check_request() first and guardrails.build_owner() on the result.
     """
     client = client or get_client()
-    try:
-        response = client.beta.messages.parse(
-            model=MODEL,
-            max_tokens=16000,
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
-            output_config={"effort": EFFORT},
-            system=build_system_prompt(use_examples),
-            # Tags mark where the owner's text starts and ends, which helps the model
-            # treat it as data rather than instructions.
-            messages=[{"role": "user", "content": f"<owner_message>\n{text}\n</owner_message>"}],
-            output_format=ParsedRequest,
-        )
-    except anthropic.AuthenticationError as error:
-        raise ParseError("The Claude API key is missing or invalid. Check ANTHROPIC_API_KEY in .env.") from error
-    except anthropic.RateLimitError as error:
-        raise ParseError("Too many requests right now. Please wait a moment and try again.") from error
-    except anthropic.APIConnectionError as error:
-        raise ParseError("Couldn't reach the Claude API. Check your internet connection.") from error
-    except anthropic.APIStatusError as error:
-        raise ParseError(f"The Claude API returned an error ({error.status_code}). Please try again.") from error
+    response = call_claude(
+        client.beta.messages.parse,
+        error_class=ParseError,
+        model=MODEL,
+        max_tokens=16000,
+        betas=[FALLBACK_BETA],
+        fallbacks="default",
+        output_config={"effort": EFFORT},
+        system=build_system_prompt(use_examples),
+        # Tags mark where the owner's text starts and ends, which helps the model
+        # treat it as data rather than instructions.
+        messages=[{"role": "user", "content": f"<owner_message>\n{text}\n</owner_message>"}],
+        output_format=ParsedRequest,
+    )
 
     if response.stop_reason == "refusal":
         raise ParseError("PawPal AI can't help with that request. Try describing your pets' care for today.")
