@@ -1,49 +1,34 @@
 %% System architecture for the PawPal AI applied AI system.
-%% Render with the Mermaid CLI: mmdc -i diagrams/architecture.mmd -o assets/architecture.png
-%% Dashed borders mark components that are planned but not built yet.
+%% Rendered to assets/architecture.png by docs/render_diagrams.py.
+%% Colors mark the layers: guardrails (orange, src/guardrails.py), Claude (blue),
+%% core PawPal+ logic (green), retrieval (purple). The pipeline is src/pipeline.py.
 
 flowchart TD
-    User([Pet owner]) -->|Plain-language request| UI[Command line or Streamlit UI<br/>main.py, app.py]
+    User([Pet owner]) -->|Plain-language request| UI[Streamlit UI or command line<br/>app.py, main.py → src/pipeline.py]
 
-    subgraph Checks[Reliability layer: src/guardrails.py]
-        Gate{check_request<br/>empty, too long,<br/>or emergency?}
-        Build{build_owner<br/>validate and fix<br/>the AI's output}
-        PlanCheck[check_plan<br/>skipped meds or<br/>high-priority tasks]
-    end
+    UI --> Gate{Guardrail: check_request<br/>empty, too long, or emergency?}
+    Gate -->|Emergency| Vet([Contact your vet message<br/>no API call])
+    Gate -->|OK| Parser[Claude request parser<br/>src/ai_parser.py<br/>structured outputs + few-shot examples]
+    Parser -->|ParsedRequest JSON| Build{Guardrail: build_owner<br/>validate and fix the AI's output}
+    Build -->|Missing info or off-topic| Clarify([Ask the owner to clarify])
+    Build -->|Valid Owner, Pets, Tasks| Scheduler[PawPal+ Scheduler<br/>src/pawpal_system.py<br/>priority, time budget, conflicts]
+    Scheduler -->|Plan, skipped tasks, conflicts| PlanCheck[Guardrail: check_plan<br/>skipped medication or high-priority tasks]
+    KB[(Knowledge base<br/>data/knowledge_base/<br/>13 documents)] --> Retriever[Retriever<br/>src/retriever.py<br/>tags + requires conditions]
+    Build -->|Pets' needs and tasks| Retriever
+    PlanCheck -->|Plan + warnings| Explainer[Claude plan explainer<br/>src/explainer.py<br/>citations]
+    Retriever -->|Top documents| Explainer
+    Explainer --> TextCheck{Guardrail: check_explanation<br/>any medication doses?}
+    TextCheck --> Output([Plan, warnings, and cited explanation])
 
-    subgraph AI[AI layer]
-        Parser[Request parser<br/>src/ai_parser.py<br/>Claude + structured outputs]
-        Retriever[Retriever<br/>src/retriever.py<br/>finds care guidance]
-        Explainer[Plan explainer<br/>Claude explains the plan<br/>with sources]
-    end
-
-    subgraph Core[Core logic: src/pawpal_system.py]
-        Models[Owner / Pet / Task]
-        Scheduler[Scheduler<br/>priority, time budget,<br/>conflict detection]
-    end
-
-    KB[(Pet care knowledge base<br/>data/knowledge_base/)]
-    Vet([Contact your vet message])
-    Clarify([Ask the owner to clarify])
-    Output([Plan, notes, warnings,<br/>and explanation])
-
-    UI --> Gate
-    Gate -->|Emergency or invalid| Vet
-    Gate -->|OK| Parser
-    Parser -->|Structured JSON| Build
-    Build -->|Missing or invalid| Clarify
-    Build -->|Valid tasks| Models
-    Models --> Scheduler
-    Scheduler -->|Plan, skipped, conflicts| PlanCheck
-    PlanCheck --> Explainer
-    KB --> Retriever
-    Retriever -->|Care guidance| Explainer
-    Explainer --> Output
-
-    Tests[[Automated tests<br/>tests/]] -.->|Verify| Scheduler
-    Tests -.->|Verify| Checks
-    Tests -.->|Verify with fake client| Parser
+    Tests[[pytest: 107 tests with a fake Claude client]] -.->|Verify| Gate
+    Eval[[evaluate.py: 15 live cases]] -.->|Measure| Parser
     Human([Human review]) -.->|Evaluates| Output
 
-    classDef planned stroke-dasharray: 5 5
-    class Retriever,Explainer,KB planned
+    classDef guard fill:#fde8cf,stroke:#d9822b
+    classDef claude fill:#dbe9fb,stroke:#3b78c3
+    classDef core fill:#dcf2dc,stroke:#3d9a3d
+    classDef rag fill:#ece0f7,stroke:#8a5cc2
+    class Gate,Build,PlanCheck,TextCheck guard
+    class Parser,Explainer claude
+    class Scheduler core
+    class KB,Retriever rag

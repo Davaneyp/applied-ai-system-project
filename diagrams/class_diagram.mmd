@@ -1,57 +1,30 @@
 %% Class diagram for PawPal AI. Names match the code in src/.
-%% Owner, Pet, Task, Scheduler: src/pawpal_system.py (from PawPal+)
-%% ai_parser and guardrails: implemented. Retriever and explainer: planned.
+%% Owner, Pet, Task, Scheduler come from PawPal+ (src/pawpal_system.py).
 
 classDiagram
     direction TB
 
-    class Owner {
-        +str name
-        +int available_minutes
-        +list~Pet~ pets
-        +add_pet(pet)
-        +find_pet(pet_name) Pet
-        +get_all_tasks() list~Task~
+    class pipeline {
+        <<module>>
+        +run_pipeline(text, day_start, explain, use_examples, client) PipelineResult
     }
 
-    class Pet {
-        +str name
-        +str species
-        +int age
-        +list~str~ special_needs
-        +list~Task~ tasks
-        +add_task(task)
-        +complete_task(description) Task
-    }
-
-    class Task {
-        +str description
-        +int duration_minutes
-        +str priority
-        +str frequency
-        +str category
-        +str time
-        +bool completed
-        +date due_date
-        +next_occurrence() Task
-        +priority_value() int
-    }
-
-    class Scheduler {
-        +Owner owner
-        +list plan
-        +list~Task~ skipped
-        +list~str~ conflicts
-        +generate_plan() list
-        +fit_to_budget(tasks) list~Task~
-        +detect_conflicts() list~str~
-        +explain_plan() str
+    class PipelineResult {
+        +str status
+        +str message
+        +list~str~ questions
+        +Scheduler scheduler
+        +list~str~ notes
+        +list~str~ warnings
+        +list~Document~ documents
+        +Explanation explanation
     }
 
     class ai_parser {
         <<module>>
         +MODEL = claude-opus-5-5
         +parse_request(text, client, use_examples) ParsedRequest
+        +call_claude(method, error_class, kwargs)
     }
 
     class ParsedRequest {
@@ -71,15 +44,76 @@ classDiagram
     }
 
     class retriever {
-        <<planned>>
-        +search(pet, query) list~str~
+        <<module>>
+        +load_documents() list~Document~
+        +search(owner, max_docs) list~Document~
     }
 
-    Owner "1" o-- "*" Pet : owns
-    Pet "1" o-- "*" Task : needs
-    Scheduler --> Owner : plans for
+    class Document {
+        +str doc_id
+        +str title
+        +str species
+        +set~str~ tags
+        +set~str~ requires
+        +str text
+        +int score
+    }
+
+    class explainer {
+        <<module>>
+        +explain_plan(scheduler, documents, warnings, client) Explanation
+    }
+
+    class Explanation {
+        +str text
+        +list~Document~ sources
+        +bool blocked
+    }
+
+    class Owner {
+        +str name
+        +int available_minutes
+        +list~Pet~ pets
+        +get_all_tasks() list~Task~
+    }
+
+    class Pet {
+        +str name
+        +str species
+        +int age
+        +list~str~ special_needs
+        +list~Task~ tasks
+    }
+
+    class Task {
+        +str description
+        +int duration_minutes
+        +str priority
+        +str frequency
+        +str category
+        +str time
+    }
+
+    class Scheduler {
+        +Owner owner
+        +list plan
+        +list~Task~ skipped
+        +list~str~ conflicts
+        +generate_plan() list
+        +explain_plan() str
+    }
+
+    pipeline ..> guardrails : checks
+    pipeline ..> ai_parser : parses
+    pipeline ..> retriever : searches
+    pipeline ..> explainer : explains
+    pipeline --> PipelineResult : returns
     ai_parser ..> ParsedRequest : returns
     guardrails ..> ParsedRequest : validates
     guardrails ..> Owner : builds
-    guardrails ..> Scheduler : checks plan
-    ai_parser ..> retriever : explainer will use
+    retriever ..> Document : returns
+    explainer ..> Explanation : returns
+    explainer ..> guardrails : check_explanation
+    Owner "1" o-- "*" Pet : owns
+    Pet "1" o-- "*" Task : needs
+    Scheduler --> Owner : plans for
