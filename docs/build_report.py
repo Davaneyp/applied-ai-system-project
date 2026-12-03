@@ -15,7 +15,7 @@ DOCS = ROOT / "docs"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 # Link to the recorded demo. Leave empty until the video is uploaded.
-VIDEO_URL = ""
+VIDEO_URL = "https://youtu.be/vCymnEVQlwQ"
 
 DIAGRAMS = {
     "{{ARCH}}": "architecture.mmd",

@@ -4,7 +4,7 @@ PawPal AI is an AI pet care planner. You describe your pets and your day in plai
 
 It extends **PawPal+**, my earlier rule-based pet care scheduler, into an applied AI system using Claude, retrieval-augmented generation (RAG), and guardrails.
 
-**Repository:** https://github.com/Davaneyp/applied-ai-system-project · **Try it:** [Demo](#demo) · **Report:** [Solution Design Report (PDF)](docs/Solution_Design_Report.pdf) · **License:** [MIT](LICENSE)
+**Repository:** https://github.com/Davaneyp/applied-ai-system-project · **Try it:** [Demo](#demo) · **Video:** [Demo video](https://youtu.be/vCymnEVQlwQ) · **Report:** [Solution Design Report (PDF)](docs/Solution_Design_Report.pdf) · **License:** [MIT](LICENSE)
 
 ## Where to Look
 
@@ -114,6 +114,8 @@ python evaluate.py --no-examples
 ```
 
 ## Demo
+
+**Video walkthrough:** https://youtu.be/vCymnEVQlwQ
 
 After [setup](#setup), run `streamlit run app.py` and try these four paths. Each one shows a different part of the system.
 
