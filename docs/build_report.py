@@ -1,7 +1,7 @@
-"""Build docs/Solution_Design_Report_Draft.pdf from report_template.html.
+"""Build docs/Solution_Design_Report.pdf from report_template.html.
 
-Inserts the Mermaid sources from diagrams/ into the template, then prints the page
-to PDF with headless Microsoft Edge (which renders the diagrams).
+Inserts the Mermaid sources from diagrams/ and the demo video link into the template,
+then prints the page to PDF with headless Microsoft Edge (which renders the diagrams).
 
 Run from the repo root: python docs/build_report.py
 """
@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
+# Link to the recorded demo. Leave empty until the video is uploaded.
+VIDEO_URL = ""
+
 DIAGRAMS = {
     "{{ARCH}}": "architecture.mmd",
     "{{CLASS}}": "class_diagram.mmd",
@@ -21,15 +24,23 @@ DIAGRAMS = {
 }
 
 
+def video_cell() -> str:
+    if not VIDEO_URL:
+        return "Not yet recorded; see the README Demo section"
+    url = html.escape(VIDEO_URL)
+    return f'<a href="{url}">{url}</a>'
+
+
 def main() -> None:
     page = (DOCS / "report_template.html").read_text(encoding="utf-8")
     for placeholder, name in DIAGRAMS.items():
         source = (ROOT / "diagrams" / name).read_text(encoding="utf-8")
         page = page.replace(placeholder, html.escape(source))
+    page = page.replace("{{VIDEO}}", video_cell())
 
     built = DOCS / "_report_built.html"
     built.write_text(page, encoding="utf-8")
-    pdf = DOCS / "Solution_Design_Report_Draft.pdf"
+    pdf = DOCS / "Solution_Design_Report.pdf"
     try:
         subprocess.run(
             [
