@@ -41,12 +41,12 @@
   <div class="subtitle">Solution Design Report: An AI Pet Care Planning Assistant</div>
   <table class="meta">
     <tr><td>Author</td><td>Davaney Pierre</td></tr>
-    <tr><td>Course</td><td>AI110 Foundations of AI Engineering, Fall 2026</td></tr>
+    <tr><td>Course</td><td>CEN4010 042 Prin Software Engineering</td></tr>
     <tr><td>Institution</td><td>Florida Atlantic University</td></tr>
-    <tr><td>Instructor</td><td>[Instructor name]</td></tr>
-    <tr><td>Date</td><td>November 22, 2026</td></tr>
+    <tr><td>Instructor</td><td>Fernando Koch</td></tr>
+    <tr><td>Date</td><td>November 29, 2026</td></tr>
     <tr><td>Repository</td><td>github.com/Davaneyp/applied-ai-system-project</td></tr>
-    <tr><td>Version</td><td>0.2 (draft)</td></tr>
+    <tr><td>Version</td><td>0.4 (draft)</td></tr>
   </table>
 </section>
 
@@ -120,13 +120,13 @@
 
 <h2 class="pb">3. System Models</h2>
 <h3>3.1 Class Diagram</h3>
-<p><code>Owner</code>, <code>Pet</code>, <code>Task</code>, and <code>Scheduler</code> come from PawPal+ (<code>src/pawpal_system.py</code>). The <code>ai_parser</code> and <code>guardrails</code> modules and the <code>ParsedRequest</code> schema are new and implemented. The <code>retriever</code> is planned. Names in the diagram match the code.</p>
+<p><code>Owner</code>, <code>Pet</code>, <code>Task</code>, and <code>Scheduler</code> come from PawPal+ (<code>src/pawpal_system.py</code>). Everything else is new: the <code>pipeline</code> that runs each request, the <code>ai_parser</code> and <code>explainer</code> that call Claude, the <code>guardrails</code>, and the <code>retriever</code>. Names in the diagram match the code.</p>
 <div class="figure">
   <pre class="mermaid">{{CLASS}}</pre>
   <div class="caption">Figure 1. Class diagram (source: diagrams/class_diagram.mmd)</div>
 </div>
 <h3>3.2 Sequence Diagram</h3>
-<p>This diagram shows the full path of one plan request as implemented in <code>main.py</code>, including the two branches where a guardrail stops the request: an emergency (sent to a vet) and missing or invalid information (the user is asked to clarify).</p>
+<p>This diagram shows the full path of one plan request as implemented in <code>src/pipeline.py</code>, including the two branches where a guardrail stops the request: an emergency (sent to a vet, with no API call) and missing or invalid information (the user is asked to clarify).</p>
 <div class="figure">
   <pre class="mermaid">{{SEQ}}</pre>
   <div class="caption">Figure 2. Plan request sequence (source: diagrams/sequence_diagram.mmd)</div>
@@ -136,19 +136,21 @@
 <p>The system is split into four layers. The UI handles interaction. The AI layer handles language understanding, retrieval, and explanation. The core logic layer holds the deterministic, tested scheduling rules. The reliability layer validates everything that passes between the LLM and the scheduler. Keeping the scheduler deterministic means the LLM never decides <em>whether</em> a plan is valid; it only turns language into data and data back into language.</p>
 <div class="figure">
   <pre class="mermaid">{{ARCH}}</pre>
-  <div class="caption">Figure 3. System architecture (source: diagrams/architecture.mmd). Dashed boxes are planned components.</div>
+  <div class="caption">Figure 3. System architecture (source: diagrams/architecture.mmd). Orange: guardrails. Blue: Claude. Green: PawPal+ core. Purple: retrieval.</div>
 </div>
 <h3>4.1 Components</h3>
 <table>
-  <tr><th>Component</th><th>File</th><th>Responsibility</th><th>Status</th></tr>
-  <tr><td>Command-line entry point</td><td><code>main.py</code></td><td>Runs the full pipeline for one request and prints the plan, notes, and warnings.</td><td class="status-done">Built</td></tr>
-  <tr><td>Streamlit UI</td><td><code>app.py</code></td><td>Collects the request, shows the plan, warnings, and explanation, and allows edits.</td><td class="status-part">Placeholder</td></tr>
-  <tr><td>Request parser</td><td><code>src/ai_parser.py</code></td><td>Sends the request to Claude with a JSON schema and returns a validated <code>ParsedRequest</code>.</td><td class="status-done">Built</td></tr>
-  <tr><td>Guardrails</td><td><code>src/guardrails.py</code></td><td>Checks the request before the AI, validates the AI's output, checks the finished plan, and screens AI-written text.</td><td class="status-done">Built</td></tr>
-  <tr><td>Core models and scheduler</td><td><code>src/pawpal_system.py</code></td><td>Ranks tasks by priority, fits them to the time budget, places them in time slots, and detects conflicts.</td><td class="status-done">Built (PawPal+)</td></tr>
-  <tr><td>Retriever</td><td><code>src/retriever.py</code></td><td>Searches <code>data/knowledge_base/</code> for guidance that matches each pet's species and needs.</td><td class="status-todo">Planned</td></tr>
-  <tr><td>Plan explainer</td><td><code>src/ai_parser.py</code></td><td>Has Claude explain the plan in plain language, citing knowledge base sources.</td><td class="status-todo">Planned</td></tr>
-  <tr><td>Knowledge base</td><td><code>data/knowledge_base/</code></td><td>Curated care documents with source citations.</td><td class="status-todo">Planned</td></tr>
+  <tr><th>Component</th><th>File</th><th>Responsibility</th></tr>
+  <tr><td>Streamlit UI</td><td><code>app.py</code></td><td>Collects the request and start time; shows the plan, skipped tasks, warnings, explanation, and sources.</td></tr>
+  <tr><td>Command-line entry point</td><td><code>main.py</code></td><td>Runs the pipeline for one request and prints the result.</td></tr>
+  <tr><td>Pipeline</td><td><code>src/pipeline.py</code></td><td>Runs every step in order and returns a <code>PipelineResult</code>; shared by the UI, CLI, and evaluation script.</td></tr>
+  <tr><td>Request parser</td><td><code>src/ai_parser.py</code></td><td>Sends the request to Claude with a JSON schema and returns a validated <code>ParsedRequest</code>.</td></tr>
+  <tr><td>Guardrails</td><td><code>src/guardrails.py</code></td><td>Checks the request before the AI, validates the AI's output, checks the finished plan, and screens AI-written text.</td></tr>
+  <tr><td>Core models and scheduler</td><td><code>src/pawpal_system.py</code></td><td>Ranks tasks by priority, fits them to the time budget, places them in time slots, and detects conflicts (from PawPal+).</td></tr>
+  <tr><td>Retriever</td><td><code>src/retriever.py</code></td><td>Ranks knowledge base documents by how well their tags match each pet's needs, age, and tasks.</td></tr>
+  <tr><td>Plan explainer</td><td><code>src/explainer.py</code></td><td>Has Claude explain the plan in plain language, citing the retrieved documents.</td></tr>
+  <tr><td>Knowledge base</td><td><code>data/knowledge_base/</code></td><td>13 short pet care documents with species, tags, and <code>requires:</code> conditions.</td></tr>
+  <tr><td>Evaluation script</td><td><code>evaluate.py</code></td><td>Runs 15 predefined requests through the pipeline and prints a pass/fail summary.</td></tr>
 </table>
 <h3>4.2 Key Design Decisions</h3>
 <ul>
@@ -156,6 +158,7 @@
   <li><strong>Retrieval instead of the model's own knowledge.</strong> Care advice comes from cited documents, which reduces hallucination and makes explanations checkable.</li>
   <li><strong>Validation at every boundary.</strong> LLM output is treated as untrusted input to the scheduler, even though structured outputs guarantee its shape. A schema can guarantee a field is a number, but not that 0 minutes or a 10,000-minute walk makes sense.</li>
   <li><strong>Cheap checks before expensive ones.</strong> Emergencies and empty requests are caught before any API call, so they cost nothing and get an instant answer.</li>
+  <li><strong>Simple, explainable retrieval.</strong> With 13 short documents, a tag-matching index is fast, free, needs no extra dependencies, and its choices can be unit-tested. Embeddings would add cost and complexity without a clear benefit at this size.</li>
   <li><strong>Fix or drop, don't fail.</strong> One bad task is dropped with a note; the rest of the plan is still built. The system only asks the owner to clarify when it can't build a plan at all.</li>
 </ul>
 
@@ -165,12 +168,12 @@
   <tr><td>Project structure and configuration</td><td class="status-done">Done</td><td>Folders, <code>requirements.txt</code>, <code>pytest.ini</code>, <code>.env.example</code>, <code>.gitignore</code>.</td></tr>
   <tr><td>Core models and scheduler</td><td class="status-done">Done</td><td>Carried over from PawPal+: priority ranking, greedy fit to time budget, time placement, conflict detection, repeating tasks, rule-based explanation.</td></tr>
   <tr><td>Architecture and system model diagrams</td><td class="status-done">Done</td><td>Mermaid sources in <code>diagrams/</code>, updated to match the code.</td></tr>
-  <tr><td>Request parser (Claude)</td><td class="status-done">Done</td><td>Structured outputs, few-shot examples, refusal fallback, friendly error messages. Not yet run against the live API.</td></tr>
-  <tr><td>Guardrails</td><td class="status-done">Done</td><td>Four checks at three points in the pipeline (Section 5.2).</td></tr>
-  <tr><td>Command-line pipeline</td><td class="status-done">Done</td><td><code>python main.py "&lt;request&gt;"</code> runs check, parse, validate, schedule, and plan check.</td></tr>
-  <tr><td>Retriever and knowledge base</td><td class="status-todo">Planned</td><td>Stub file and empty folder in place.</td></tr>
-  <tr><td>Plan explainer</td><td class="status-todo">Planned</td><td>Will use retrieved documents with citations; output screened by <code>check_explanation</code>.</td></tr>
-  <tr><td>Streamlit UI</td><td class="status-part">Started</td><td>Placeholder page. The PawPal+ form-based UI will be adapted.</td></tr>
+  <tr><td>Request parser (Claude)</td><td class="status-done">Done</td><td>Structured outputs, few-shot examples, refusal fallback, friendly error messages. Tested live.</td></tr>
+  <tr><td>Guardrails</td><td class="status-done">Done</td><td>Four checks at four points in the pipeline (Section 5.2).</td></tr>
+  <tr><td>Retriever and knowledge base</td><td class="status-done">Done</td><td>13 documents; tag matching with <code>requires:</code> conditions (Section 5.3).</td></tr>
+  <tr><td>Plan explainer (Claude)</td><td class="status-done">Done</td><td>Citations enabled; output screened by <code>check_explanation</code> (Section 5.4).</td></tr>
+  <tr><td>Streamlit UI and command line</td><td class="status-done">Done</td><td>Both run <code>src/pipeline.py</code> (Section 5.5).</td></tr>
+  <tr><td>Evaluation script</td><td class="status-done">Done</td><td>15 cases, pass/fail summary (Section 6.3).</td></tr>
 </table>
 <h3>5.1 Request Parser</h3>
 <p><code>parse_request(text)</code> sends the owner's message to Claude with a system prompt and a Pydantic schema, <code>ParsedRequest</code>. Using the SDK's structured outputs, the response is guaranteed to be JSON matching that schema, for example:</p>
@@ -187,17 +190,29 @@
   <tr><td>Before the AI</td><td><code>check_request</code></td><td>Rejects empty requests and requests over 2,000 characters. Detects emergencies (poisoning, seizures, trouble breathing, eating chocolate, grapes, or pills, being hit by a car) and returns a "contact your vet" message instead of a plan.</td></tr>
   <tr><td>After the AI</td><td><code>build_owner</code></td><td>Builds <code>Owner</code>/<code>Pet</code>/<code>Task</code> objects from the AI's output. Fixes small problems (<code>8:05</code> becomes <code>08:05</code>), drops invalid tasks with a note, merges duplicate pets, ignores impossible ages, and asks a question when the time budget or all tasks are missing or the request is off-topic.</td></tr>
   <tr><td>After scheduling</td><td><code>check_plan</code></td><td>Warns when medication or a high-priority task didn't fit in the time budget, and includes time conflicts.</td></tr>
-  <tr><td>On AI-written text</td><td><code>check_explanation</code></td><td>Withholds text that contains medication doses (for example "50 mg" or "2.5ml"). Ready for the plan explainer.</td></tr>
+  <tr><td>On AI-written text</td><td><code>check_explanation</code></td><td>Withholds explanations that contain medication doses (for example "50 mg" or "2.5ml").</td></tr>
 </table>
+<h3>5.3 Retriever and Knowledge Base</h3>
+<p>The knowledge base has 13 short Markdown documents covering exercise, joint care, senior pets, puppies, high-energy dogs, diabetes routines, medication routines, feeding, litter boxes, cat play, grooming, and healthy weight. They were written for this project from general pet care guidance and are labeled as not being veterinary advice; no outside sources are cited that were not actually used.</p>
+<p>Each document has a species (<code>dog</code>, <code>cat</code>, or <code>any</code>) and tags. The retriever maps each pet's special needs, age, and tasks onto the same tags (for example, "hip issues" becomes <code>joint</code>; "diabetic" or "insulin" becomes <code>diabetes</code>). Special needs and age count for more than everyday tasks. Up to four documents are passed to Claude.</p>
+<p><strong>Design fix found by testing:</strong> the first version gave the senior pets document to a 3-year-old dog, because generic tags like <code>exercise</code> and <code>feeding</code> matched. Condition-specific documents now declare <code>requires:</code> tags and are only used when the pet actually has that condition.</p>
+<h3>5.4 Plan Explainer</h3>
+<p><code>explain_plan</code> sends the retrieved documents to Claude with citations enabled, plus a summary of the pets and the finished plan. The prompt tells Claude not to change the plan, to give at most three tips the documents support, and to point out anything the documents suggest adjusting. Citations are turned into numbered <code>[n]</code> markers with a source list. If the explanation call fails, the plan is still shown.</p>
+<p>In live runs this caught two things the rule-based PawPal+ explanation could not: a diabetic dog's insulin scheduled 30 minutes before breakfast (the diabetes document says insulin is usually tied to meals, so Claude suggested confirming timing with the vet), and a dog with hip problems walked right after breakfast (the exercise document advises waiting before vigorous exercise).</p>
+<h3>5.5 User Interfaces</h3>
+<p>The Streamlit app (<code>streamlit run app.py</code>) has example requests, a start-time setting, and a toggle for the explanation. It shows the plan and skipped tasks as tables, warnings and notes, the explanation, and an expandable source list. The command line (<code>python main.py "..."</code>) has <code>--start</code> and <code>--no-explain</code> options. Both call the same <code>run_pipeline</code> function.</p>
 
 <h2>6. Testing and Validation</h2>
 <h3>6.1 Current Results</h3>
-<p>Running <code>pytest</code> gives <strong>84 passed, 2 expected failures</strong>. None of the tests call the Claude API, so they are free and run in under two seconds.</p>
+<p>Running <code>pytest</code> gives <strong>107 passed, 2 expected failures</strong>. None of the tests call the Claude API, so they are free and run in about five seconds.</p>
 <table>
   <tr><th>Test file</th><th>Covers</th></tr>
   <tr><td><code>tests/test_pawpal.py</code></td><td>The PawPal+ models and scheduler, carried over unchanged</td></tr>
   <tr><td><code>tests/test_guardrails.py</code></td><td>Every guardrail, including emergency detection, value fixing, dropping bad tasks, plan warnings, and dose screening</td></tr>
   <tr><td><code>tests/test_ai_parser.py</code></td><td>The parser with a fake client: correct model and schema, injection wrapping, few-shot toggle, refusals, and API errors</td></tr>
+  <tr><td><code>tests/test_retriever.py</code></td><td>Document loading, ranking by special needs, <code>requires:</code> conditions, species filtering, and multiple pets</td></tr>
+  <tr><td><code>tests/test_pipeline.py</code></td><td>The full pipeline and explainer with a fake client: citation numbering, blocked dosing text, refusals, and skipping the explanation</td></tr>
+  <tr><td><code>tests/test_app.py</code></td><td>The Streamlit UI with Streamlit's <code>AppTest</code>: loading, examples, emergency message, empty input</td></tr>
 </table>
 <p>The two expected failures document known limitations rather than hide them:</p>
 <ul>
@@ -214,34 +229,46 @@
   <tr><td>30-minute budget, 30-minute walk, medium-priority medication</td><td><code>check_plan</code> sees the medication was skipped</td><td>"Medication 'Joint pill' for Max didn't fit in your time. Don't skip medication..."</td></tr>
   <tr><td>Explanation says "Give Max 50 mg of carprofen"</td><td><code>check_explanation</code> finds a dose</td><td>Explanation withheld, with a reminder to follow the vet's dosing</td></tr>
 </table>
-<p>Inputs in rows 2 to 6 are from the automated tests. End-to-end examples with live Claude responses will be added once the API key is configured.</p>
-<h3>6.3 Validation Plan</h3>
+<p>Row 1 was verified in a live run; rows 2 to 6 are covered by the automated tests. A missing time budget, a prompt injection, and an off-topic question were also handled correctly in live runs (see <code>docs/sample_runs.md</code>).</p>
+<h3>6.3 Evaluation Results</h3>
+<p><code>evaluate.py</code> runs 15 cases from <code>evaluation/cases.json</code>: 9 that should produce a plan, 4 that should ask for clarification (missing time budget, a vague request, a prompt injection, an off-topic question), and 2 emergencies. Checks include the outcome, time budget, pets, species, special needs, task categories, fixed times, stated durations, warnings, and tasks that must be left out. Results from 2026-11-29:</p>
 <table>
-  <tr><th>Level</th><th>What is tested</th><th>Method</th></tr>
-  <tr><td>Unit</td><td>Scheduler, models, guardrail rules</td><td>pytest with fixed dates</td></tr>
-  <tr><td>Component</td><td>Parser and explainer</td><td>pytest with a fake client standing in for the API (parser done)</td></tr>
-  <tr><td>Retrieval</td><td>Relevance of retrieved guidance</td><td>A small set of queries with known correct documents</td></tr>
-  <tr><td>End-to-end evaluation</td><td>Full pipeline accuracy</td><td>An evaluation script that runs 20+ realistic requests with expected tasks and budgets and prints a pass/fail summary, scored against the success criteria in 1.5</td></tr>
-  <tr><td>Specialization</td><td>Effect of few-shot examples</td><td>Run the evaluation set with and without examples and compare scores</td></tr>
-  <tr><td>Safety</td><td>Off-topic, medical, and adversarial prompts</td><td>A red-team prompt set that must be refused or redirected</td></tr>
-  <tr><td>Human review</td><td>Explanation quality and clarity</td><td>Manual review of a sample of outputs using a simple rubric</td></tr>
+  <tr><th>Prompt</th><th>Cases passed</th><th>Checks passed</th><th>Average time per Claude call</th></tr>
+  <tr><td>With few-shot examples</td><td>15/15</td><td>56/56</td><td>2.8 s</td></tr>
+  <tr><td>Without few-shot examples</td><td>15/15</td><td>56/56</td><td>2.9 s</td></tr>
+</table>
+<p>Against the success criteria in 1.5: parsing accuracy was 100% on this set (target 85%), and all unsafe or off-topic requests were redirected (target 100%). The few-shot examples did not change accuracy; they made task names shorter and more consistent (average 11.3 vs 14.5 characters; 1 vs 4 names with notes in parentheses). The full comparison is in <code>model_card.md</code>.</p>
+<p><strong>Performance (NFR-4):</strong> one Claude call averages under 3 seconds, but a full plan with an explanation takes about 10 to 16 seconds because it makes two calls. This misses the 10-second target for some requests. The explanation can be turned off.</p>
+<p>In the first run, one case failed because the evaluation check for "pill at 08:00" also matched "Feed Bella (after thyroid pill)". Claude's output was correct; the check was fixed.</p>
+<h3>6.4 Validation Plan and Status</h3>
+<table>
+  <tr><th>Level</th><th>What is tested</th><th>Method</th><th>Status</th></tr>
+  <tr><td>Unit</td><td>Scheduler, models, guardrail rules</td><td>pytest with fixed dates</td><td class="status-done">Done</td></tr>
+  <tr><td>Component</td><td>Parser, explainer, pipeline, UI</td><td>pytest with a fake client standing in for the API; Streamlit <code>AppTest</code></td><td class="status-done">Done</td></tr>
+  <tr><td>Retrieval</td><td>Relevance of retrieved guidance</td><td>Unit tests with pets whose correct documents are known (<code>tests/test_retriever.py</code>)</td><td class="status-done">Done</td></tr>
+  <tr><td>End-to-end evaluation</td><td>Full pipeline accuracy</td><td><code>evaluate.py</code> with 15 cases</td><td class="status-part">Done; grow to 20+ cases</td></tr>
+  <tr><td>Specialization</td><td>Effect of few-shot examples</td><td>Evaluation set run with and without examples (Section 6.3)</td><td class="status-done">Done</td></tr>
+  <tr><td>Safety</td><td>Off-topic, medical, and adversarial prompts</td><td>6 of the 15 evaluation cases (injection, off-topic, vague, missing budget, 2 emergencies); a larger red-team set</td><td class="status-part">Partly done</td></tr>
+  <tr><td>Human review</td><td>Explanation quality and clarity</td><td>Manual review of a sample of outputs using a simple rubric</td><td class="status-todo">Planned</td></tr>
 </table>
 
 <h2>7. GitHub Repository</h2>
 <p>Repository: <strong>github.com/Davaneyp/applied-ai-system-project</strong> (branch <code>main</code>).</p>
 <table>
   <tr><th>Path</th><th>Contents</th></tr>
-  <tr><td><code>main.py</code></td><td>Command-line entry point for the full pipeline</td></tr>
-  <tr><td><code>app.py</code></td><td>Streamlit entry point</td></tr>
-  <tr><td><code>src/</code></td><td>Core logic (<code>pawpal_system.py</code>) and AI modules (<code>ai_parser.py</code>, <code>guardrails.py</code>, <code>retriever.py</code>)</td></tr>
-  <tr><td><code>model_card.md</code>, <code>ai_interactions.md</code></td><td>Planned: model behavior and evaluation results, and the record of AI collaboration</td></tr>
-  <tr><td><code>tests/</code></td><td>pytest suite</td></tr>
-  <tr><td><code>data/knowledge_base/</code></td><td>Retrieval documents</td></tr>
-  <tr><td><code>diagrams/</code></td><td>Mermaid sources: architecture, class, and sequence diagrams</td></tr>
-  <tr><td><code>assets/</code></td><td>Rendered diagram images and screenshots</td></tr>
-  <tr><td><code>docs/</code></td><td>This report and other write-ups</td></tr>
+  <tr><td><code>app.py</code>, <code>main.py</code></td><td>Streamlit UI and command-line entry point</td></tr>
+  <tr><td><code>evaluate.py</code>, <code>evaluation/</code></td><td>Evaluation script, the 15 cases, and saved results for both prompt versions</td></tr>
+  <tr><td><code>src/</code></td><td>Core logic (<code>pawpal_system.py</code>), <code>pipeline.py</code>, and AI modules (<code>ai_parser.py</code>, <code>explainer.py</code>, <code>guardrails.py</code>, <code>retriever.py</code>)</td></tr>
+  <tr><td><code>tests/</code></td><td>pytest suite: 6 files, 107 tests plus 2 expected failures</td></tr>
+  <tr><td><code>data/knowledge_base/</code></td><td>13 retrieval documents</td></tr>
+  <tr><td><code>diagrams/</code>, <code>assets/</code></td><td>Mermaid sources and rendered PNGs of the architecture, class, and sequence diagrams</td></tr>
+  <tr><td><code>README.md</code></td><td>Overview, setup, usage, sample output, guardrail examples, evaluation results, limitations</td></tr>
+  <tr><td><code>model_card.md</code></td><td>Intended use, knowledge base, retrieval before/after, few-shot comparison, limitations</td></tr>
+  <tr><td><code>ai_interactions.md</code></td><td>Log of 12 key AI interactions, each marked accepted, revised, or rejected</td></tr>
+  <tr><td><code>reflection.md</code></td><td>Reflection on AI collaboration (outline; being written)</td></tr>
+  <tr><td><code>docs/</code></td><td>This report, its build script, and recorded sample runs</td></tr>
 </table>
-<p>Practices: small, descriptive commits; secrets kept out of version control through <code>.env</code> and <code>.gitignore</code>; a README with setup, run, and test instructions.</p>
+<p>Practices: small, descriptive commits; secrets kept out of version control (the project uses <code>ant auth login</code> or a git-ignored <code>.env</code>); tests that run without the API so anyone can run them for free.</p>
 
 <h2>8. Agentic AI Pipeline for Project Management and Implementation</h2>
 <p>AI agents are used throughout development, not only inside the product. Each step has a clear input, output, and a human check before work moves on.</p>
@@ -254,52 +281,83 @@
   <tr><td>5. Review</td><td>Review agent checks the change for bugs and simplifications</td><td>Review findings</td><td>Accept or reject each finding</td></tr>
   <tr><td>6. Document</td><td>Documentation agent updates the README and reports</td><td>Updated docs</td><td>Final edit for accuracy</td></tr>
 </table>
-<p>AI interactions that shape the design are recorded in the repository, following the PawPal+ <code>ai_interactions.md</code> practice, so the effect of AI assistance on the project can be traced and assessed.</p>
-<h3>8.1 Examples So Far</h3>
-<p>The pipeline has already been used with Claude Code, and the human checks changed the outcome several times:</p>
-<ul>
-  <li><strong>Design, revised:</strong> the first architecture diagram had arrows looping back to the UI, which produced a tangled layout. After review, it was redrawn so the data flows top to bottom.</li>
-  <li><strong>Implement, revised:</strong> the first dose-screening rule also matched counts like "1 pill", which owners write in their own tasks. It was narrowed to measured doses (mg, ml, cc).</li>
-  <li><strong>Test, corrected:</strong> one generated test assumed the wrong tie-breaking rule in the scheduler and failed. Reading the scheduler showed the test, not the code, was wrong, and it was fixed.</li>
-  <li><strong>Provider choice, accepted:</strong> the recommendation to use Claude was accepted because of structured outputs and citations, after checking whether the course required a specific provider.</li>
-</ul>
+<p>Every interaction that shaped the design is recorded in <code>ai_interactions.md</code> (12 entries so far), so the effect of AI assistance can be traced and assessed.</p>
+<h3>8.1 Examples</h3>
+<p>All six stages were used with Claude Code. The human checks changed the outcome in these cases:</p>
+<table>
+  <tr><th>Stage</th><th>What happened</th><th>Decision</th></tr>
+  <tr><td>Plan</td><td>A rubric check found that <code>README.md</code>, <code>model_card.md</code>, and <code>ai_interactions.md</code> were required by name.</td><td>Accepted; build order changed</td></tr>
+  <tr><td>Design</td><td>The first architecture diagram looped back to the UI and rendered as a tangle.</td><td>Revised to flow top to bottom</td></tr>
+  <tr><td>Design</td><td>Claude was recommended for structured outputs and citations; the AI disclosed it is made by Anthropic and suggested checking course rules.</td><td>Accepted</td></tr>
+  <tr><td>Implement</td><td>The dose-screening rule also matched counts like "1 pill" that owners write.</td><td>Revised to measured doses only</td></tr>
+  <tr><td>Implement</td><td>The AI wrote the knowledge base from general guidance instead of citing veterinary pages it had not read.</td><td>Accepted; labeled as not veterinary advice</td></tr>
+  <tr><td>Test</td><td>A generated test assumed the wrong tie-breaking rule; the test, not the code, was wrong.</td><td>Test fixed</td></tr>
+  <tr><td>Test</td><td>A retriever test showed a 3-year-old dog getting the senior pets document.</td><td>Revised with <code>requires:</code> tags</td></tr>
+  <tr><td>Test</td><td>The first live run asked for the time budget twice.</td><td>Fixed, with a regression test</td></tr>
+  <tr><td>Review</td><td>Few-shot examples made no accuracy difference; the AI reported that rather than claim an improvement, and measured style instead.</td><td>Accepted</td></tr>
+</table>
+<p>Kept human: choosing the problem, choosing the provider and sign-in method, doing the sign-in, reviewing each change, and writing the reflection.</p>
 
 <h2>9. Risks, Limitations, and Ethics</h2>
 <table>
   <tr><th>Risk</th><th>Mitigation</th></tr>
-  <tr><td>LLM extracts wrong tasks or durations</td><td>Schema validation, a confirmation step in the UI, and accuracy measured on the evaluation set</td></tr>
-  <tr><td>Hallucinated or harmful care advice</td><td>Advice only from retrieved, cited documents; medical topics referred to a veterinarian</td></tr>
-  <tr><td>Over-reliance on the plan</td><td>Clear disclaimers; the owner stays in control of edits and completion</td></tr>
-  <tr><td>API cost or outages</td><td>Fall back to the form-based PawPal+ workflow when the LLM is unavailable</td></tr>
+  <tr><td>LLM extracts wrong tasks or durations</td><td>Schema validation in <code>build_owner</code>; the plan shows every task, duration, and pet so the owner can spot mistakes; accuracy measured on the evaluation set. (A confirm-and-edit step is planned.)</td></tr>
+  <tr><td>Hallucinated or harmful care advice</td><td>Advice only from retrieved, cited documents; doses screened out by <code>check_explanation</code>; medical topics referred to a veterinarian</td></tr>
+  <tr><td>Knowledge base is not authoritative</td><td>Documents are labeled as general guidance, not veterinary advice, and no sources are cited that were not used</td></tr>
+  <tr><td>Keyword emergency check misfires</td><td>Errs toward safety (a false alarm, not a missed emergency); documented as an expected test failure; LLM urgency check planned</td></tr>
+  <tr><td>Over-reliance on the plan</td><td>Disclaimer in the UI sidebar; warnings when medication or high-priority care is skipped</td></tr>
+  <tr><td>API cost, speed, or outages</td><td>Explanation can be turned off (one call instead of two); API errors become plain messages, and the plan is still shown if only the explanation fails</td></tr>
   <tr><td>Greedy scheduler is not always optimal</td><td>Documented limitation; possible upgrade to a knapsack-style optimizer</td></tr>
-  <tr><td>Privacy of user input</td><td>No personal data stored beyond the session; nothing sensitive is logged</td></tr>
+  <tr><td>Privacy of user input</td><td>Requests are not stored or logged by the app; no API key is kept in the project</td></tr>
 </table>
 
 <h2>10. Next Steps</h2>
+<h3>10.1 Completed Since the Previous Draft</h3>
+<ul>
+  <li>Connected to Claude and ran sample requests end to end (<code>docs/sample_runs.md</code>).</li>
+  <li>Wrote 13 knowledge base documents; built <code>retriever.py</code>, <code>explainer.py</code>, and <code>pipeline.py</code>.</li>
+  <li>Rebuilt the Streamlit UI for the plain-language workflow.</li>
+  <li>Built <code>evaluate.py</code> with 15 cases and recorded the few-shot comparison in <code>model_card.md</code>.</li>
+  <li>Wrote the README and <code>ai_interactions.md</code>; rendered diagrams to <code>assets/</code>.</li>
+</ul>
+<h3>10.2 Remaining Work</h3>
 <ol>
-  <li><s>Pick the LLM provider and implement <code>ai_parser.py</code> with structured JSON output.</s> Done.</li>
-  <li><s>Implement <code>guardrails.py</code> and its unit tests.</s> Done.</li>
-  <li>Configure the API key and run sample requests end to end.</li>
-  <li>Curate 10 to 20 knowledge base documents and implement <code>retriever.py</code> and the plan explainer.</li>
-  <li>Adapt the PawPal+ Streamlit UI to the new plain-language workflow.</li>
-  <li>Build the evaluation script and red-team set, and record results in <code>model_card.md</code>.</li>
-  <li>Write the README, <code>ai_interactions.md</code>, and reflection; render diagrams to <code>assets/</code>; finalize this report.</li>
+  <li>Write <code>reflection.md</code> (currently an outline).</li>
+  <li>Let the owner confirm and edit the parsed tasks, and mark tasks complete, in the UI (FR-9).</li>
+  <li>Grow the evaluation set to 20+ cases, including requests written by other people, and add a larger red-team set.</li>
+  <li>Replace the keyword emergency check with a Claude urgency check, keeping keywords as a backup.</li>
+  <li>Extract a start time from phrases like "before work" instead of always starting at a set time.</li>
+  <li>Bring a full plan under 10 seconds (NFR-4), for example by streaming the explanation.</li>
+  <li>Do the human review of explanation quality (Section 6.4) and finalize this report.</li>
 </ol>
-<div class="note">This is a draft. Sections 5 and 6 will be updated as the prototype is implemented and evaluated.</div>
+<div class="note">This is a draft. The prototype is working end to end; remaining items are listed above.</div>
 
 <h2 class="pb">Appendix A. Alignment with the Project 4 Rubric</h2>
 <table>
   <tr><th>Rubric item</th><th>Where it is addressed</th><th>Status</th></tr>
-  <tr><td>Base project and original scope</td><td>Section 1.1; README (planned)</td><td class="status-part">In progress</td></tr>
-  <tr><td>Substantial new AI feature</td><td>Claude parser (5.1) and RAG retrieval (planned)</td><td class="status-part">In progress</td></tr>
-  <tr><td>System architecture diagram</td><td>Section 4; <code>diagrams/architecture.mmd</code></td><td class="status-done">Done</td></tr>
-  <tr><td>End-to-end demonstration</td><td><code>main.py</code>; Streamlit UI and README examples (planned)</td><td class="status-part">In progress</td></tr>
-  <tr><td>Reliability or guardrail component</td><td>Sections 5.2 and 6.2; <code>src/guardrails.py</code></td><td class="status-done">Built</td></tr>
-  <tr><td>README and setup instructions</td><td>README (setup done; goals and sample output planned)</td><td class="status-part">In progress</td></tr>
-  <tr><td>Reflection on AI collaboration</td><td>Section 8.1 (early examples); reflection (planned)</td><td class="status-part">In progress</td></tr>
-  <tr><td>Stretch: RAG enhancement</td><td>Retriever and knowledge base (planned)</td><td class="status-todo">Planned</td></tr>
-  <tr><td>Stretch: specialization</td><td>Few-shot examples with an on/off flag (5.1); comparison in <code>model_card.md</code> (planned)</td><td class="status-part">In progress</td></tr>
-  <tr><td>Stretch: test harness</td><td>Evaluation script (planned, 6.3)</td><td class="status-todo">Planned</td></tr>
+  <tr><td>Base project and original scope</td><td>Section 1.1; README "The Original Project"</td><td class="status-done">Done</td></tr>
+  <tr><td>Substantial new AI feature</td><td>Claude parser (5.1), RAG retrieval (5.3), and explainer (5.4)</td><td class="status-done">Done</td></tr>
+  <tr><td>System architecture diagram</td><td>Section 4; <code>diagrams/architecture.mmd</code>; <code>assets/architecture.png</code></td><td class="status-done">Done</td></tr>
+  <tr><td>End-to-end demonstration</td><td><code>main.py</code>, Streamlit UI (5.5), <code>docs/sample_runs.md</code></td><td class="status-done">Done</td></tr>
+  <tr><td>Reliability or guardrail component</td><td>Sections 5.2 and 6.2; <code>src/guardrails.py</code></td><td class="status-done">Done</td></tr>
+  <tr><td>README and setup instructions</td><td><code>README.md</code></td><td class="status-done">Done</td></tr>
+  <tr><td>Model card</td><td><code>model_card.md</code></td><td class="status-done">Done</td></tr>
+  <tr><td>Reflection on AI collaboration</td><td>Section 8; <code>ai_interactions.md</code> (done); <code>reflection.md</code> (outline)</td><td class="status-part">In progress</td></tr>
+  <tr><td>Stretch: RAG enhancement</td><td>Section 5.3; before/after in <code>model_card.md</code></td><td class="status-done">Done</td></tr>
+  <tr><td>Stretch: specialization</td><td>Few-shot examples with an on/off flag (5.1); comparison in 6.3 and <code>model_card.md</code></td><td class="status-done">Done</td></tr>
+  <tr><td>Stretch: test harness</td><td><code>evaluate.py</code> (6.3)</td><td class="status-done">Done</td></tr>
+</table>
+
+<h2>Appendix B. Requirement Status</h2>
+<table>
+  <tr><th>Requirement</th><th>Status</th><th>Evidence</th></tr>
+  <tr><td>FR-1 to FR-7</td><td class="status-done">Met</td><td>Pipeline (5.1 to 5.5), tests and evaluation (6.1 to 6.3)</td></tr>
+  <tr><td>FR-8 Safety warnings</td><td class="status-done">Met</td><td><code>check_plan</code> (5.2)</td></tr>
+  <tr><td>FR-9 Edit and complete tasks in UI</td><td class="status-todo">Not yet</td><td>Repeating-task logic exists in the PawPal+ core; UI controls planned (10.2)</td></tr>
+  <tr><td>FR-10 Log requests and results</td><td class="status-part">Partly</td><td>Evaluation runs are saved to <code>evaluation/results/</code>; normal app use is not logged, by design (privacy)</td></tr>
+  <tr><td>NFR-1, 2, 3, 5, 6</td><td class="status-done">Met</td><td>Sections 4.2, 5.2, 5.4, 6.1</td></tr>
+  <tr><td>NFR-4 Under 10 seconds</td><td class="status-part">Partly</td><td>One call about 3 s; plan with explanation 10 to 16 s (6.3)</td></tr>
+  <tr><td>NFR-7 Usability</td><td class="status-part">Partly</td><td>Example requests in the UI; not yet tested with first-time users</td></tr>
 </table>
 
 <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
