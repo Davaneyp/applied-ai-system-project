@@ -6,6 +6,17 @@ It extends **PawPal+**, my earlier rule-based pet care scheduler, into an applie
 
 **Repository:** https://github.com/Davaneyp/applied-ai-system-project · **Try it:** [Demo](#demo) · **Report:** [Solution Design Report (PDF)](docs/Solution_Design_Report.pdf) · **License:** [MIT](LICENSE)
 
+## Where to Look
+
+| If you want to... | Go to |
+|---|---|
+| Read the full design, evidence, and results | [docs/Solution_Design_Report.pdf](docs/Solution_Design_Report.pdf) |
+| See the architecture | [Architecture](#architecture) below, or [diagrams/](diagrams/) |
+| Run the prototype | [Setup](#setup), then [Demo](#demo) |
+| Read the code | [src/](src/) (start with [pipeline.py](src/pipeline.py), which runs every step), plus [app.py](app.py) and [main.py](main.py) |
+| Check the tests and evaluation | [tests/](tests/), [evaluate.py](evaluate.py), and [evaluation/](evaluation/) |
+| See how AI was used | [docs/ai_interactions.md](docs/ai_interactions.md), [docs/model_card.md](docs/model_card.md), and [docs/reflection.md](docs/reflection.md) |
+
 ## The Original Project: PawPal+
 
 PawPal+ (Project 2) was a Streamlit app for planning a pet owner's day. The owner entered pets and care tasks one at a time through forms, giving each task a duration, priority, frequency, and optional fixed time. Its `Scheduler`:
@@ -184,12 +195,12 @@ The first three are live runs; the rest are covered by the automated tests in [t
 | With few-shot examples | 15/15 | 56/56 | 2.8 s |
 | Without few-shot examples | 15/15 | 56/56 | 2.9 s |
 
-Both versions pass every check, so the few-shot examples don't change correctness on this set. They do change the style and consistency of the output; see [model_card.md](model_card.md) for the comparison and what retrieval adds.
+Both versions pass every check, so the few-shot examples don't change correctness on this set. They do change the style and consistency of the output; see [docs/model_card.md](docs/model_card.md) for the comparison and what retrieval adds.
 
 ## Stretch Features
 
-- **RAG enhancement:** custom knowledge base with tag-based retrieval and `requires:` conditions ([src/retriever.py](src/retriever.py)). Before/after comparison in [model_card.md](model_card.md).
-- **Specialization:** few-shot examples in the parser prompt, with a flag to turn them off. Comparison in [model_card.md](model_card.md).
+- **RAG enhancement:** custom knowledge base with tag-based retrieval and `requires:` conditions ([src/retriever.py](src/retriever.py)). Before/after comparison in [docs/model_card.md](docs/model_card.md).
+- **Specialization:** few-shot examples in the parser prompt, with a flag to turn them off. Comparison in [docs/model_card.md](docs/model_card.md).
 - **Test harness:** [evaluate.py](evaluate.py) runs the predefined cases and prints a pass/fail summary.
 
 ## Project Structure
@@ -210,10 +221,15 @@ Both versions pass every check, so the few-shot examples don't change correctnes
 ├── tests/                  # 107 automated tests
 ├── diagrams/               # Mermaid sources
 ├── assets/                 # Rendered diagrams
-├── docs/                   # Solution Design Report and sample runs
-├── model_card.md
-├── ai_interactions.md
-├── reflection.md
+├── docs/
+│   ├── Solution_Design_Report.pdf
+│   ├── model_card.md       # Intended use, retrieval and few-shot comparisons
+│   ├── ai_interactions.md  # Log of key AI interactions
+│   ├── reflection.md       # Reflection on AI collaboration
+│   ├── sample_runs.md      # Recorded live outputs
+│   └── build_report.py, report_template.html, render_diagrams.py  # Rebuild the report and diagram images
+├── requirements.txt        # Python packages
+├── .env.example            # Template for the optional API key
 ├── CONTRIBUTING.md
 └── LICENSE
 ```
@@ -228,7 +244,7 @@ Both versions pass every check, so the few-shot examples don't change correctnes
 
 ## AI Collaboration
 
-This project was built with Claude Code. [ai_interactions.md](ai_interactions.md) records the key interactions, including suggestions that were accepted, revised, or rejected, and [reflection.md](reflection.md) reflects on the process.
+This project was built with Claude Code. [docs/ai_interactions.md](docs/ai_interactions.md) records the key interactions, including suggestions that were accepted, revised, or rejected, and [docs/reflection.md](docs/reflection.md) reflects on the process.
 
 ## Contributing and License
 

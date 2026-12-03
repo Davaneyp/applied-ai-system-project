@@ -18,15 +18,15 @@
 
 ## Knowledge Base
 
-13 short Markdown documents in [data/knowledge_base/](data/knowledge_base/) covering exercise, joint care, senior pets, puppies, high-energy dogs, diabetes routines, medication routines, feeding (dogs and cats), litter boxes, cat play, grooming, and healthy weight.
+13 short Markdown documents in [data/knowledge_base/](../data/knowledge_base/) covering exercise, joint care, senior pets, puppies, high-energy dogs, diabetes routines, medication routines, feeding (dogs and cats), litter boxes, cat play, grooming, and healthy weight.
 
 The documents were written for this project from general pet care guidance. They are not copied from veterinary sources and are not veterinary advice. Each has a species (`dog`, `cat`, or `any`), tags, and, for condition-specific documents, `requires:` tags.
 
 ## Retrieval (RAG Enhancement)
 
-[src/retriever.py](src/retriever.py) maps each pet's special needs, age, and tasks onto the documents' tag vocabulary (for example, "hip issues" maps to `joint`, and "diabetic" or "insulin" maps to `diabetes`). Special needs and age count for more than everyday tasks. Condition-specific documents (senior, diabetes, joint care, puppies, high energy, weight) are only considered when the pet actually has that condition. Up to 4 documents are passed to Claude with citations enabled.
+[src/retriever.py](../src/retriever.py) maps each pet's special needs, age, and tasks onto the documents' tag vocabulary (for example, "hip issues" maps to `joint`, and "diabetic" or "insulin" maps to `diabetes`). Special needs and age count for more than everyday tasks. Condition-specific documents (senior, diabetes, joint care, puppies, high energy, weight) are only considered when the pet actually has that condition. Up to 4 documents are passed to Claude with citations enabled.
 
-**A bug found while building it:** the first version gave the senior pets document to Max, a 3-year-old dog, because generic tags like `exercise` and `feeding` matched. The same flaw would have given the diabetes document to any dog with a pill and breakfast. Adding `requires:` conditions fixed this, and [tests/test_retriever.py](tests/test_retriever.py) now checks it.
+**A bug found while building it:** the first version gave the senior pets document to Max, a 3-year-old dog, because generic tags like `exercise` and `feeding` matched. The same flaw would have given the diabetes document to any dog with a pill and breakfast. Adding `requires:` conditions fixed this, and [tests/test_retriever.py](../tests/test_retriever.py) now checks it.
 
 ### Before and After Retrieval
 
@@ -52,7 +52,7 @@ The same two-dog request, with the PawPal+ rule-based explanation (before) and t
 
 ## Specialization: Few-Shot Examples
 
-The parser prompt has rules plus two worked examples ([src/ai_parser.py](src/ai_parser.py)). `use_examples=False` removes the examples. Both versions were run on the 15 evaluation cases on 2026-11-29 (one run each).
+The parser prompt has rules plus two worked examples ([src/ai_parser.py](../src/ai_parser.py)). `use_examples=False` removes the examples. Both versions were run on the 15 evaluation cases on 2026-11-29 (one run each).
 
 ### Correctness
 
@@ -80,7 +80,7 @@ With the examples, task names were shorter and more consistent, and more often n
 
 ## Evaluation
 
-[evaluate.py](evaluate.py) runs 15 cases from [evaluation/cases.json](evaluation/cases.json): 9 that should produce a plan, 4 that should ask for clarification (missing time budget, a vague request, a prompt injection, an off-topic question), and 2 emergencies. Checks include the outcome, the time budget, the pets found, species, special needs, task categories, fixed times, stated durations, warnings, and tasks that must be left out (for example, a dental cleaning "next Tuesday"). Detailed results are saved in [evaluation/results/](evaluation/results/).
+[evaluate.py](../evaluate.py) runs 15 cases from [evaluation/cases.json](../evaluation/cases.json): 9 that should produce a plan, 4 that should ask for clarification (missing time budget, a vague request, a prompt injection, an off-topic question), and 2 emergencies. Checks include the outcome, the time budget, the pets found, species, special needs, task categories, fixed times, stated durations, warnings, and tasks that must be left out (for example, a dental cleaning "next Tuesday"). Detailed results are saved in [evaluation/results/](../evaluation/results/).
 
 **A bug in the evaluation itself:** in the first run, one case failed because the check for "pill at 08:00" also matched the task "Feed Bella (after thyroid pill)", which Claude had correctly left without a fixed time. The check was wrong, not Claude, and was fixed to require that at least one matching task has the time.
 

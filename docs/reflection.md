@@ -22,4 +22,4 @@ Throughout this assignment, and the course in general, working with AI as an ass
 
 ## Limitations and Next Steps
 
-The system's known limitations and planned improvements are listed in the [README](README.md#limitations) and in section 6.6 of the [Solution Design Report](docs/Solution_Design_Report.pdf).
+The system's known limitations and planned improvements are listed in the [README](../README.md#limitations) and in section 6.6 of the [Solution Design Report](Solution_Design_Report.pdf).
